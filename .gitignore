@@ -1,4 +1,5 @@
 .agents/
 graphify-out/
+backups/
 .DS_Store
 Thumbs.db

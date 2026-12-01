@@ -1,0 +1,23 @@
+name = "family-tree-api"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# Cloudflare D1 Database Binding
+# Run: wrangler d1 create family-tree-auth
+# Then paste the returned database_id below.
+[[d1_databases]]
+binding = "DB"
+database_name = "family-tree-auth"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# Non-sensitive configuration variables
+[vars]
+ALLOWED_ORIGIN = "https://joshuajoven001-crypto.github.io"
+GITHUB_DATA_OWNER = "joshuajoven001-crypto"
+GITHUB_DATA_REPO = "family-tree-data"
+GITHUB_DATA_BRANCH = "main"
+SESSION_TTL_HOURS = "12"
+
+# Required Cloudflare Worker Secrets (set via CLI — NEVER commit values here):
+#   wrangler secret put GITHUB_TOKEN
+#   wrangler secret put INITIAL_ADMIN_SETUP_SECRET

@@ -13,6 +13,7 @@
 
   <link rel="stylesheet" href="../assets/css/variables.css">
   <link rel="stylesheet" href="../assets/css/styles.css">
+  <link rel="stylesheet" href="../assets/css/auth.css">
   <link rel="stylesheet" href="../assets/css/admin.css">
 </head>
 <body>
@@ -83,19 +84,23 @@
             <span class="breadcrumb-sep" aria-hidden="true">/</span>
             <span aria-current="page">Admin Dashboard</span>
           </nav>
-          <h1 class="section-title">Admin Dashboard</h1>
-          <p class="section-subtitle">Manage family members, relationships, site settings, and publish updates to GitHub.</p>
+          <h1 class="section-title">System Administrator Dashboard</h1>
+          <p class="section-subtitle">Manage family members, relationships, site settings, and portable database backups.</p>
         </div>
 
-        <div class="admin-header-actions">
-          <span class="connection-badge" data-connection-badge>GitHub Not Connected</span>
-          <button type="button" class="btn btn--primary" data-open-github-tab>GitHub Connection</button>
+        <div class="session-bar">
+          <span class="session-pill session-pill--gold" data-admin-user-pill>System Administrator</span>
+          <span class="session-pill" data-session-timer hidden>Session: —</span>
+          <a class="btn btn--secondary" href="./login.html" data-signin-link hidden>Sign In</a>
+          <button type="button" class="btn btn--primary" data-logout-btn hidden>Logout</button>
         </div>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
+        <div class="auth-banner auth-banner--info" data-admin-session-notice hidden></div>
+
         <!-- Summary Stats -->
         <div class="admin-stats">
           <div class="admin-stat-card">
@@ -123,11 +128,11 @@
           <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="settings">
             Site Settings
           </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="users">
+            User Management
+          </button>
           <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="backup">
             Backup &amp; Restore
-          </button>
-          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="github">
-            GitHub Connection
           </button>
         </div>
 
@@ -281,7 +286,7 @@
 
               <div class="form-actions">
                 <button type="button" class="btn btn--secondary" data-member-form-cancel>Clear Form</button>
-                <button type="submit" class="btn btn--primary" data-member-submit-label>Save Member to GitHub</button>
+                <button type="submit" class="btn btn--primary" data-member-submit-label>Save Member</button>
               </div>
             </form>
           </div>
@@ -389,7 +394,7 @@
 
               <div class="form-actions">
                 <button type="button" class="btn btn--secondary" data-rel-cancel>Clear Form</button>
-                <button type="submit" class="btn btn--primary" data-rel-submit-label>Save Relationship to GitHub</button>
+                <button type="submit" class="btn btn--primary" data-rel-submit-label>Save Relationship</button>
               </div>
             </form>
           </div>
@@ -461,13 +466,141 @@
               </div>
 
               <div class="form-actions">
-                <button type="submit" class="btn btn--primary" data-settings-submit>Save Settings to GitHub</button>
+                <button type="submit" class="btn btn--primary" data-settings-submit>Save Settings</button>
               </div>
             </form>
           </div>
         </div>
 
-        <!-- PANEL 4: Backup & Restore -->
+        <!-- PANEL 4: User Management (System Administrator Only) -->
+        <div class="admin-panel" data-panel="users" hidden>
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title" data-user-form-title>Create User Account</h2>
+              <button type="button" class="btn btn--secondary" data-open-create-user>+ New Account</button>
+            </div>
+
+            <form data-user-form novalidate>
+              <div class="admin-form-grid">
+                <div class="form-field">
+                  <label class="form-label" for="u-fullName">Full Name <span class="req">*</span></label>
+                  <input class="form-input" id="u-fullName" name="fullName" type="text" required>
+                  <span class="form-error"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="u-username">Username <span class="req">*</span></label>
+                  <input class="form-input" id="u-username" name="username" type="text" placeholder="3–30 letters, numbers, . _ -" required>
+                  <span class="form-error"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="u-email">Email Address <span class="req">*</span></label>
+                  <input class="form-input" id="u-email" name="email" type="email" required>
+                  <span class="form-error"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="u-role">Account Role <span class="req">*</span></label>
+                  <select class="form-select" id="u-role" name="role">
+                    <option value="member">Family Member</option>
+                    <option value="admin">System Administrator</option>
+                  </select>
+                  <span class="form-error"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="ss-user-member">Link to Family Member Profile</label>
+                  <div class="searchable-select" data-select="user-member-link">
+                    <div class="searchable-input-wrap">
+                      <input id="ss-user-member" type="text" class="searchable-input" data-ss-input autocomplete="off">
+                      <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear linked profile" hidden>×</button>
+                    </div>
+                    <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
+                  </div>
+                  <span class="form-hint">Optional: connects this login to an existing profile in the family tree.</span>
+                </div>
+
+                <div class="form-field" data-user-password-field>
+                  <label class="form-label" for="u-password">Initial Password <span class="req">*</span></label>
+                  <div class="password-wrap">
+                    <input class="form-input" id="u-password" name="password" type="password" autocomplete="new-password" placeholder="Min. 8 chars (letters & numbers)">
+                    <button
+                      type="button"
+                      class="password-toggle-btn"
+                      data-password-toggle
+                      aria-controls="u-password"
+                      aria-pressed="false"
+                      aria-label="Show password"
+                    >
+                      <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                      </svg>
+                      <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/>
+                        <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.49"/>
+                        <line x1="1" y1="1" x2="23" y2="23"/>
+                      </svg>
+                    </button>
+                  </div>
+                  <span class="form-error"></span>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn--secondary" data-user-form-cancel>Clear Form</button>
+                <button type="submit" class="btn btn--primary" data-user-submit-label>Create User Account</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">User Accounts &amp; Registrations</h2>
+              <button type="button" class="btn btn--secondary" data-users-refresh>Refresh Accounts</button>
+            </div>
+
+            <div class="user-filter-bar">
+              <div class="filter-pills" data-user-status-filters role="group" aria-label="Filter accounts by status">
+                <button type="button" class="filter-pill is-active" data-user-filter="all" aria-pressed="true">All</button>
+                <button type="button" class="filter-pill" data-user-filter="pending" aria-pressed="false">Pending</button>
+                <button type="button" class="filter-pill" data-user-filter="active" aria-pressed="false">Active</button>
+                <button type="button" class="filter-pill" data-user-filter="disabled" aria-pressed="false">Disabled</button>
+              </div>
+              <input
+                type="search"
+                class="admin-search-input"
+                data-admin-user-search
+                placeholder="Search accounts by name, username, or email..."
+                aria-label="Search user accounts"
+              >
+            </div>
+
+            <div class="table-scroll">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Account</th>
+                    <th>Role</th>
+                    <th>Linked Profile</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody data-users-tbody>
+                  <tr>
+                    <td colspan="5">
+                      <p class="form-hint">Sign in as a System Administrator connected to <code>/api/admin/users</code> to manage accounts.</p>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 5: Backup & Restore -->
         <div class="admin-panel" data-panel="backup" hidden>
           <div class="admin-card">
             <div class="admin-card-header">
@@ -509,62 +642,19 @@
 
             <div class="form-actions">
               <button type="button" class="btn btn--danger" data-backup-restore-btn disabled>
-                Restore Backup to GitHub
+                Restore Backup
               </button>
             </div>
           </div>
 
           <div class="admin-card">
             <div class="admin-card-header">
-              <h2 class="admin-card-title">GitHub Database Commit History</h2>
+              <h2 class="admin-card-title">Database Revision History</h2>
               <button type="button" class="btn btn--secondary" data-commits-refresh>Refresh History</button>
             </div>
             <div class="commits-list" data-commits-list>
-              <p class="form-hint">Connect your GitHub repository in the GitHub Connection tab to view database commit history.</p>
+              <p class="form-hint">Sign in with a System Administrator account connected to your backend API to view revision history.</p>
             </div>
-          </div>
-        </div>
-
-        <!-- PANEL 5: GitHub Connection -->
-        <div class="admin-panel" data-panel="github" hidden>
-          <div class="admin-card">
-            <div class="admin-card-header">
-              <h2 class="admin-card-title">GitHub Repository Storage</h2>
-            </div>
-
-            <form data-github-form novalidate>
-              <div class="admin-form-grid">
-                <div class="form-field">
-                  <label class="form-label" for="gh-owner">GitHub Username <span class="req">*</span></label>
-                  <input class="form-input" id="gh-owner" name="owner" type="text" placeholder="e.g. your-username" required>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="gh-repo">Repository Name <span class="req">*</span></label>
-                  <input class="form-input" id="gh-repo" name="repo" type="text" placeholder="e.g. family-tree" required>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="gh-branch">Branch Name <span class="req">*</span></label>
-                  <input class="form-input" id="gh-branch" name="branch" type="text" value="main" required>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="gh-token">Fine-Grained Personal Access Token <span class="req">*</span></label>
-                  <input class="form-input" id="gh-token" name="token" type="password" placeholder="github_pat_..." autocomplete="off" required>
-                  <span class="form-hint">Kept in memory only for this editing session. Cleared automatically on reload.</span>
-                </div>
-              </div>
-
-              <div class="public-notice">
-                <strong>Public Repository Notice:</strong> GitHub Pages serves this repository publicly. All published JSON files (<code>database/*.json</code>) and uploaded photographs (<code>assets/images/</code>) are public information—do not store sensitive private data here. Every save verifies the latest GitHub file SHA first to prevent overwriting newer changes.
-              </div>
-
-              <div class="form-actions">
-                <button type="button" class="btn btn--secondary" data-github-reload>Reload from GitHub</button>
-                <button type="button" class="btn btn--primary" data-github-test>Test Connection</button>
-              </div>
-            </form>
           </div>
         </div>
       </div>

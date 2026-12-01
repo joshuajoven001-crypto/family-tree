@@ -4,6 +4,8 @@
    compatible with both local development and GitHub Pages.
    ========================================================================== */
 
+import { API_ORIGIN } from './config.js';
+
 const DATABASE_BASE_URL = new URL('../../database/', import.meta.url);
 const PROJECT_ROOT_URL = new URL('../../', import.meta.url);
 
@@ -11,11 +13,31 @@ let cachedData = null;
 let inflightPromise = null;
 
 /**
- * Fetches and parses a JSON file from the /database folder.
+ * Fetches and parses a JSON file.
+ * - When API_ORIGIN is configured (Cloudflare Worker + Private GitHub repo),
+ *   fetches through the authenticated Worker endpoint (/api/family/data/:file).
+ * - Otherwise loads from the local /database folder for static preview.
  * @param {string} filename
  * @returns {Promise<object>}
  */
 async function fetchJson(filename) {
+  if (API_ORIGIN) {
+    const workerUrl = `${API_ORIGIN.replace(/\/+$/, '')}/api/family/data/${encodeURIComponent(filename)}`;
+    const res = await fetch(workerUrl, {
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    });
+    if (res.ok) {
+      const payload = await res.json();
+      return payload.data || payload;
+    }
+    if (res.status === 401 || res.status === 403) {
+      throw new Error('Authentication and administrator approval are required to view private family records.');
+    }
+    throw new Error(`Failed to load ${filename} from API (HTTP ${res.status})`);
+  }
+
   const url = new URL(filename, DATABASE_BASE_URL);
   const response = await fetch(url, { cache: 'no-cache' });
 

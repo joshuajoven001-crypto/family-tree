@@ -1,26 +1,26 @@
 /* ==========================================================================
-   Admin Dashboard Controller (Direct GitHub REST API Persistence)
-   - Uses GitHub repository files as the sole persistent database & photo store.
-   - Fine-grained PAT is held in memory only during the active session.
-   - Every add/edit/delete/settings update commits directly to GitHub after
-     verifying the current file SHA to prevent accidental overwrites.
-   - Success notifications appear only after GitHub confirms the commit.
+   System Administrator Dashboard Controller
+   - Protected by server-side session authentication via auth.js (role: admin).
+   - Replaces GitHub PAT input with username/password login & session expiry.
+   - Routes database writes & image uploads to backend API endpoints
+     (/api/family/*) using credentials: 'include' (HttpOnly session cookies).
+   - Preserves all CRUD forms, searchable dropdowns, duplicate & circular
+     ancestry validation, confirmation dialogs, and portable JSON Backup/Restore.
    ========================================================================== */
 
 import { loadDatabase, getFullName, resolveAssetUrl } from './database.js';
+import { API_ORIGIN } from './config.js';
 import {
-  GitHubApiError,
-  loadRepoConfig,
-  saveRepoConfig,
-  setMemoryToken,
-  hasCredentials,
-  testGitHubConnection,
-  fetchJsonFromGitHub,
-  commitJsonFile,
-  commitImageDataUrl,
-  fetchDatabaseCommits,
-  downloadJsonFile,
-} from './github-api.js';
+  ROLES,
+  ROLE_LABELS,
+  AuthApiError,
+  fetchCurrentSession,
+  logout,
+  startSessionExpirationWatcher,
+  formatRemainingTime,
+  getDashboardUrlForRole,
+  initPasswordToggles,
+} from './auth.js';
 
 const ALLOWED_IMAGE_TYPES = new Set([
   'image/jpeg',
@@ -36,7 +36,14 @@ const FILE_PATHS = {
   settings: 'database/settings.json',
 };
 
-// In-memory state (no localStorage database drafts)
+const apiPrefix = API_ORIGIN.replace(/\/+$/, '');
+const FAMILY_API_BASE =
+  (typeof window !== 'undefined' && window.FAMILY_API_BASE) || `${apiPrefix}/api/family`;
+const ADMIN_USERS_API_BASE =
+  (typeof window !== 'undefined' && window.FAMILY_ADMIN_USERS_API_BASE) ||
+  `${apiPrefix}/api/admin/users`;
+
+// In-memory state (no credentials or tokens stored in localStorage)
 const state = {
   members: [],
   relationships: [],
@@ -46,8 +53,10 @@ const state = {
     relationships: null,
     settings: null,
   },
-  githubConfig: loadRepoConfig(),
-  connected: false,
+  sessionUser: null,
+  authenticated: false,
+  backendUnavailable: false,
+  githubConfig: null,
   isSaving: false,
   editingMemberId: null,
   editingRelId: null,
@@ -55,7 +64,11 @@ const state = {
   pendingAvatarPath: '',
   pendingAvatarDataUrl: '',
   memberSearch: '',
-  stagedBackup: null, // validated { members, relationships, settings, exportedAt }
+  stagedBackup: null,
+  users: [],
+  editingUserId: null,
+  userStatusFilter: 'all',
+  userSearch: '',
 };
 
 let fatherSelect;
@@ -64,10 +77,14 @@ let quickSpouseSelect;
 let addChildSelect;
 let relPartner1Select;
 let relPartner2Select;
+let userMemberLinkSelect;
 
 document.addEventListener('DOMContentLoaded', initAdminDashboard);
 
 async function initAdminDashboard() {
+  const allowed = await initAdminAuthSession();
+  if (!allowed) return;
+
   try {
     const db = await loadDatabase();
     state.members = structuredClone(db.members);
@@ -75,15 +92,19 @@ async function initAdminDashboard() {
     state.settings = structuredClone(db.settings);
 
     initTabs();
-    initGitHubConnectionPanel();
+    initPasswordToggles();
     initSearchableSelects();
     initMemberForm();
     initRelationshipForm();
     initSettingsForm();
+    initUserManagement();
     initBackupAndRestorePanel();
 
     renderAll();
-    updateConnectionStatusUI();
+    if (state.authenticated) {
+      loadCommitHistory();
+      loadUserAccounts();
+    }
   } catch (error) {
     console.error('Admin initialization failed:', error);
     showToast(
@@ -94,169 +115,165 @@ async function initAdminDashboard() {
 }
 
 /* ==========================================================================
-   1. GitHub Connection & Live Sync (In-Memory Token Only)
+   1. System Administrator Session Verification & Backend API Adapter
    ========================================================================== */
 
-function initGitHubConnectionPanel() {
-  const form = document.querySelector('[data-github-form]');
-  const testBtn = document.querySelector('[data-github-test]');
-  const reloadBtn = document.querySelector('[data-github-reload]');
-  const openSyncBtn = document.querySelector('[data-open-github-tab]');
+async function initAdminAuthSession() {
+  const userPill = document.querySelector('[data-admin-user-pill]');
+  const timerEl = document.querySelector('[data-session-timer]');
+  const logoutBtn = document.querySelector('[data-logout-btn]');
+  const signinLink = document.querySelector('[data-signin-link]');
+  const noticeEl = document.querySelector('[data-admin-session-notice]');
 
-  form.owner.value = state.githubConfig.owner;
-  form.repo.value = state.githubConfig.repo;
-  form.branch.value = state.githubConfig.branch || 'main';
-  form.token.value = ''; // Never prefilled from storage
+  logoutBtn?.addEventListener('click', () => logout({ reason: 'logout' }));
 
-  const syncInputsToMemory = () => {
-    state.githubConfig = saveRepoConfig({
-      owner: form.owner.value,
-      repo: form.repo.value,
-      branch: form.branch.value,
-    });
-    setMemoryToken(form.token.value);
-    return state.githubConfig;
-  };
-
-  form.token.addEventListener('input', () => {
-    setMemoryToken(form.token.value);
-    if (!form.token.value.trim()) {
-      state.connected = false;
-      updateConnectionStatusUI();
+  const session = await fetchCurrentSession();
+  if (session.authenticated && session.user) {
+    // Enforce System Administrator role — redirect Family Members to their own dashboard
+    if (session.user.role !== ROLES.ADMIN) {
+      window.location.replace(getDashboardUrlForRole(session.user.role));
+      return false;
     }
-  });
 
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    testBtn?.click();
-  });
+    state.authenticated = true;
+    state.sessionUser = session.user;
 
-  testBtn?.addEventListener('click', async () => {
-    const config = syncInputsToMemory();
-    setButtonBusy(testBtn, true, 'Testing…');
-    try {
-      const info = await testGitHubConnection(config);
-      if (!info.canPush) {
-        state.connected = false;
-        updateConnectionStatusUI();
-        showToast(
-          `Connected to ${info.fullName}, but this token has read-only access. Grant Contents: Read and write.`,
-          'error'
-        );
-        return;
-      }
-
-      // Immediately pull latest JSON files & SHAs from GitHub
-      await syncAllFromGitHub(config);
-      state.connected = true;
-      updateConnectionStatusUI();
-      loadCommitHistory();
-      showToast(
-        `Connected to ${info.fullName} (${info.branch}) and synced latest database SHAs.`,
-        'success'
-      );
-    } catch (error) {
-      state.connected = false;
-      updateConnectionStatusUI();
-      handleGitHubError(error);
-    } finally {
-      setButtonBusy(testBtn, false, 'Test Connection');
+    if (userPill) {
+      const name = session.user.displayName || session.user.username;
+      userPill.textContent = `${name} · ${ROLE_LABELS[ROLES.ADMIN]}`;
     }
-  });
+    if (logoutBtn) logoutBtn.hidden = false;
+    if (signinLink) signinLink.hidden = true;
 
-  reloadBtn?.addEventListener('click', async () => {
-    const config = syncInputsToMemory();
-    if (!requireGitHubReady()) return;
-
-    setButtonBusy(reloadBtn, true, 'Reloading…');
-    try {
-      await syncAllFromGitHub(config);
-      state.connected = true;
-      updateConnectionStatusUI();
-      showToast('Reloaded latest members, relationships, and settings from GitHub.', 'success');
-    } catch (error) {
-      handleGitHubError(error);
-    } finally {
-      setButtonBusy(reloadBtn, false, 'Reload from GitHub');
+    if (session.expiresAt && timerEl) {
+      timerEl.hidden = false;
+      startSessionExpirationWatcher(session.expiresAt, {
+        onTick: (remainingMs) => {
+          timerEl.textContent = `Session: ${formatRemainingTime(remainingMs)}`;
+          timerEl.classList.toggle('session-pill--warning', remainingMs < 5 * 60 * 1000);
+        },
+      });
     }
-  });
+    return true;
+  }
 
-  openSyncBtn?.addEventListener('click', () => {
-    switchTab('github');
-    document.querySelector('[data-panel="github"]')?.scrollIntoView({ behavior: 'smooth' });
-  });
-}
+  if (session.backendUnavailable && !API_ORIGIN) {
+    state.authenticated = false;
+    state.backendUnavailable = true;
+    if (signinLink) signinLink.hidden = false;
+    if (noticeEl) {
+      noticeEl.textContent =
+        'Local preview mode: deploy the Cloudflare Worker and set API_ORIGIN in assets/js/config.js to enforce sign-in and save changes.';
+      noticeEl.hidden = false;
+    }
+    return true;
+  }
 
-async function syncAllFromGitHub(config) {
-  const [membersRes, relRes, settingsRes] = await Promise.all([
-    fetchJsonFromGitHub(config, FILE_PATHS.members),
-    fetchJsonFromGitHub(config, FILE_PATHS.relationships),
-    fetchJsonFromGitHub(config, FILE_PATHS.settings),
-  ]);
-
-  state.members = Array.isArray(membersRes.data.members) ? membersRes.data.members : [];
-  state.relationships = Array.isArray(relRes.data.relationships)
-    ? relRes.data.relationships
-    : [];
-  state.settings = settingsRes.data || {};
-
-  state.shas.members = membersRes.sha;
-  state.shas.relationships = relRes.sha;
-  state.shas.settings = settingsRes.sha;
-
-  resetMemberForm();
-  resetRelationshipForm();
-  populateSettingsForm();
-  renderAll();
+  window.location.replace('./login.html?reason=auth_required');
+  return false;
 }
 
 function requireGitHubReady() {
-  const form = document.querySelector('[data-github-form]');
-  if (form) {
-    state.githubConfig = saveRepoConfig({
-      owner: form.owner.value,
-      repo: form.repo.value,
-      branch: form.branch.value,
-    });
-    setMemoryToken(form.token.value);
-  }
-
-  if (!hasCredentials(state.githubConfig)) {
-    switchTab('github');
+  if (!state.authenticated) {
     showToast(
-      'Connect your GitHub repository and fine-grained token first before saving changes.',
+      'Sign in as a System Administrator via the Sign In page to save changes to the server.',
       'error'
     );
-    document.querySelector('#gh-token')?.focus();
     return false;
   }
   return true;
 }
 
 function updateConnectionStatusUI() {
-  const badge = document.querySelector('[data-connection-badge]');
-  if (!badge) return;
-
-  if (state.connected && state.githubConfig.owner && state.githubConfig.repo) {
-    badge.textContent = `Connected: ${state.githubConfig.owner}/${state.githubConfig.repo}@${state.githubConfig.branch}`;
-    badge.classList.add('is-connected');
-  } else {
-    badge.textContent = 'GitHub Not Connected';
-    badge.classList.remove('is-connected');
-  }
+  // Handled by initAdminAuthSession session bar
 }
 
 function handleGitHubError(error) {
-  console.error('GitHub API error:', error);
-  if (error instanceof GitHubApiError) {
-    showToast(error.message, 'error');
-    if (error.code === 'INVALID_TOKEN' || error.code === 'FORBIDDEN') {
-      state.connected = false;
-      updateConnectionStatusUI();
-    }
+  console.error('Backend API error:', error);
+  if (error instanceof AuthApiError && error.code === 'UNAUTHORIZED') {
+    logout({ reason: 'expired' });
     return;
   }
-  showToast(error?.message || 'Unexpected error communicating with GitHub.', 'error');
+  showToast(error?.message || 'Unable to save changes to the backend server.', 'error');
+}
+
+async function familyApiFetch(endpoint, options = {}) {
+  let response;
+  try {
+    response = await fetch(`${FAMILY_API_BASE}${endpoint}`, {
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      },
+      ...options,
+    });
+  } catch {
+    throw new AuthApiError('NETWORK_ERROR', 'Network error: unable to reach the backend API.');
+  }
+
+  const isJson = (response.headers.get('content-type') || '').includes('application/json');
+  const body = isJson ? await response.json().catch(() => ({})) : {};
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new AuthApiError('UNAUTHORIZED', 'Your session expired. Please sign in again.', 401);
+    }
+    if (response.status === 409) {
+      throw new AuthApiError(
+        'CONFLICT',
+        body.message || 'Update conflict: newer changes exist on the server. Reload and retry.',
+        409
+      );
+    }
+    throw new AuthApiError(
+      'API_ERROR',
+      body.message || `Backend API error (HTTP ${response.status}).`,
+      response.status
+    );
+  }
+  return body;
+}
+
+async function commitJsonFile(_config, filePath, jsonObject, commitMessage, expectedSha = null) {
+  return familyApiFetch('/database', {
+    method: 'PUT',
+    body: JSON.stringify({ filePath, data: jsonObject, message: commitMessage, expectedSha }),
+  });
+}
+
+async function commitImageDataUrl(_config, filePath, dataUrl, commitMessage) {
+  return familyApiFetch('/uploads', {
+    method: 'POST',
+    body: JSON.stringify({ filePath, dataUrl, message: commitMessage }),
+  });
+}
+
+async function fetchDatabaseCommits(_config, limit = 15) {
+  const res = await familyApiFetch(`/commits?limit=${encodeURIComponent(limit)}`, {
+    method: 'GET',
+    cache: 'no-store',
+  });
+  return Array.isArray(res.commits) ? res.commits : [];
+}
+
+function downloadJsonFile(filename, dataObject) {
+  const blob = new Blob([`${JSON.stringify(dataObject, null, 2)}\n`], {
+    type: 'application/json',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function hasCredentials() {
+  return Boolean(state.authenticated);
 }
 
 /* ==========================================================================
@@ -435,6 +452,13 @@ function initSearchableSelects() {
       getExcludeIds: () => [relPartner1Select?.getValue()].filter(Boolean),
     }
   );
+
+  const userMemberEl = document.querySelector('[data-select="user-member-link"]');
+  if (userMemberEl) {
+    userMemberLinkSelect = createSearchableSelect(userMemberEl, {
+      placeholder: 'Search family member profile to link...',
+    });
+  }
 }
 
 /* ==========================================================================
@@ -1875,4 +1899,424 @@ function getYear(dateStr) {
 function capitalize(str) {
   if (!str) return '';
   return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+/* ==========================================================================
+   9. User Management (System Administrator Only — Backend Authorized)
+   Endpoints:
+     GET    /api/admin/users
+     POST   /api/admin/users
+     PATCH  /api/admin/users/:id
+     POST   /api/admin/users/:id/approve
+     POST   /api/admin/users/:id/reject
+     PATCH  /api/admin/users/:id/status
+     POST   /api/admin/users/:id/reset-password
+   ========================================================================== */
+
+async function adminUsersFetch(endpoint = '', options = {}) {
+  let response;
+  try {
+    response = await fetch(`${ADMIN_USERS_API_BASE}${endpoint}`, {
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      },
+      ...options,
+    });
+  } catch {
+    throw new AuthApiError('NETWORK_ERROR', 'Network error: unable to reach /api/admin/users.');
+  }
+
+  const isJson = (response.headers.get('content-type') || '').includes('application/json');
+  const body = isJson ? await response.json().catch(() => ({})) : {};
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new AuthApiError('UNAUTHORIZED', 'Session expired. Please sign in again.', 401);
+    }
+    if (response.status === 403) {
+      throw new AuthApiError(
+        'FORBIDDEN',
+        body.message || 'Only a System Administrator is authorized to manage user accounts.',
+        403
+      );
+    }
+    throw new AuthApiError(
+      'API_ERROR',
+      body.message || `User management API error (HTTP ${response.status}).`,
+      response.status
+    );
+  }
+
+  return body;
+}
+
+function initUserManagement() {
+  const form = document.querySelector('[data-user-form]');
+  const cancelBtn = document.querySelector('[data-user-form-cancel]');
+  const openNewBtn = document.querySelector('[data-open-create-user]');
+  const refreshBtn = document.querySelector('[data-users-refresh]');
+  const searchInput = document.querySelector('[data-admin-user-search]');
+  const submitBtn = document.querySelector('[data-user-submit-label]');
+
+  if (!form) return;
+
+  openNewBtn?.addEventListener('click', () => {
+    resetUserForm();
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    form.fullName.focus();
+  });
+
+  cancelBtn?.addEventListener('click', resetUserForm);
+  refreshBtn?.addEventListener('click', () => loadUserAccounts(true));
+
+  searchInput?.addEventListener('input', (event) => {
+    state.userSearch = event.target.value.trim().toLowerCase();
+    renderUsersTable();
+  });
+
+  document.querySelectorAll('[data-user-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.userStatusFilter = btn.dataset.userFilter;
+      document.querySelectorAll('[data-user-filter]').forEach((p) => {
+        const active = p === btn;
+        p.classList.toggle('is-active', active);
+        p.setAttribute('aria-pressed', String(active));
+      });
+      renderUsersTable();
+    });
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (state.isSaving) return;
+    clearFormErrors(form);
+
+    const fullName = form.fullName.value.trim();
+    const username = form.username.value.trim();
+    const email = form.email.value.trim();
+    const role = form.role.value;
+    const password = form.password.value;
+    const linkedMemberId = userMemberLinkSelect?.getValue() || null;
+    const isEditing = Boolean(state.editingUserId);
+
+    let valid = true;
+    if (!fullName) {
+      setFieldError(form, 'fullName', 'Full name is required.');
+      valid = false;
+    }
+    if (!/^[a-zA-Z0-9._-]{3,30}$/.test(username)) {
+      setFieldError(form, 'username', 'Use 3–30 letters, numbers, dots, underscores, or hyphens.');
+      valid = false;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFieldError(form, 'email', 'Enter a valid email address.');
+      valid = false;
+    }
+    if (!isEditing) {
+      if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+        setFieldError(form, 'password', 'Password must be at least 8 characters with letters and numbers.');
+        valid = false;
+      }
+    }
+    if (!valid) {
+      showToast('Please fix the highlighted account fields.', 'error');
+      return;
+    }
+
+    if (!requireGitHubReady()) return;
+
+    // Prevent self-demotion from System Administrator
+    if (isEditing && state.editingUserId === state.sessionUser?.id && role !== ROLES.ADMIN) {
+      showToast('You cannot remove your own System Administrator role.', 'error');
+      return;
+    }
+
+    const originalLabel = submitBtn.textContent;
+    state.isSaving = true;
+    setButtonBusy(submitBtn, true, isEditing ? 'Saving…' : 'Creating…');
+
+    try {
+      if (isEditing) {
+        await adminUsersFetch(`/${encodeURIComponent(state.editingUserId)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ fullName, username, email, role, linkedMemberId }),
+        });
+        showToast(`Updated account for ${fullName}.`, 'success');
+      } else {
+        await adminUsersFetch('', {
+          method: 'POST',
+          body: JSON.stringify({ fullName, username, email, role, linkedMemberId, password }),
+        });
+        showToast(`Created ${ROLE_LABELS[role] || role} account for ${fullName}.`, 'success');
+      }
+
+      resetUserForm();
+      await loadUserAccounts();
+    } catch (error) {
+      handleGitHubError(error);
+    } finally {
+      state.isSaving = false;
+      setButtonBusy(submitBtn, false, originalLabel);
+    }
+  });
+}
+
+async function loadUserAccounts(explicitClick = false) {
+  const refreshBtn = document.querySelector('[data-users-refresh]');
+  if (!state.authenticated) {
+    renderUsersTable();
+    if (explicitClick) requireGitHubReady();
+    return;
+  }
+
+  setButtonBusy(refreshBtn, true, 'Loading…');
+  try {
+    const res = await adminUsersFetch('', { method: 'GET', cache: 'no-store' });
+    state.users = Array.isArray(res.users) ? res.users : [];
+    renderUsersTable();
+  } catch (error) {
+    if (explicitClick) handleGitHubError(error);
+  } finally {
+    setButtonBusy(refreshBtn, false, 'Refresh Accounts');
+  }
+}
+
+function renderUsersTable() {
+  const tbody = document.querySelector('[data-users-tbody]');
+  if (!tbody) return;
+  tbody.replaceChildren();
+
+  if (!state.authenticated && state.users.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 5;
+    const p = document.createElement('p');
+    p.className = 'form-hint';
+    p.textContent =
+      'Sign in as a System Administrator connected to /api/admin/users to view and manage user accounts.';
+    td.appendChild(p);
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+
+  const filtered = state.users.filter((u) => {
+    const status = String(u.status || 'active').toLowerCase();
+    if (state.userStatusFilter !== 'all' && status !== state.userStatusFilter) return false;
+    if (state.userSearch) {
+      const hay = `${u.fullName || ''} ${u.username || ''} ${u.email || ''}`.toLowerCase();
+      if (!hay.includes(state.userSearch)) return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 5;
+    const p = document.createElement('p');
+    p.className = 'form-hint';
+    p.textContent = 'No user accounts match the current filter.';
+    td.appendChild(p);
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+
+  filtered.forEach((user) => {
+    const tr = document.createElement('tr');
+    const status = String(user.status || 'active').toLowerCase();
+    const isSelf = user.id && user.id === state.sessionUser?.id;
+
+    // Account cell
+    const tdAcct = document.createElement('td');
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'member-cell-name';
+    nameSpan.textContent = user.fullName || user.username;
+    const metaSpan = document.createElement('span');
+    metaSpan.className = 'member-cell-sub';
+    metaSpan.textContent = `@${user.username} · ${user.email || ''}`;
+    tdAcct.append(nameSpan, metaSpan);
+
+    // Role cell
+    const tdRole = document.createElement('td');
+    tdRole.textContent = ROLE_LABELS[user.role] || capitalize(user.role);
+
+    // Linked family member profile cell
+    const tdLinked = document.createElement('td');
+    const linkedMember = findMember(user.linkedMemberId);
+    tdLinked.textContent = linkedMember ? getFullName(linkedMember) : 'Unlinked';
+
+    // Status pill cell
+    const tdStatus = document.createElement('td');
+    const pill = document.createElement('span');
+    pill.className = `account-status account-status--${status}`;
+    pill.textContent = capitalize(status);
+    tdStatus.appendChild(pill);
+
+    // Actions cell
+    const tdActions = document.createElement('td');
+    const wrap = document.createElement('div');
+    wrap.className = 'table-actions';
+
+    if (status === 'pending') {
+      const approveBtn = document.createElement('button');
+      approveBtn.type = 'button';
+      approveBtn.className = 'icon-action-btn';
+      approveBtn.textContent = 'Approve';
+      approveBtn.addEventListener('click', () => handleApproveUser(user));
+
+      const rejectBtn = document.createElement('button');
+      rejectBtn.type = 'button';
+      rejectBtn.className = 'icon-action-btn icon-action-btn--danger';
+      rejectBtn.textContent = 'Reject';
+      rejectBtn.addEventListener('click', () => handleRejectUser(user));
+
+      wrap.append(approveBtn, rejectBtn);
+    } else {
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'icon-action-btn';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => startEditUser(user));
+
+      const resetPwBtn = document.createElement('button');
+      resetPwBtn.type = 'button';
+      resetPwBtn.className = 'icon-action-btn';
+      resetPwBtn.textContent = 'Reset Password';
+      resetPwBtn.addEventListener('click', () => handleInitiatePasswordReset(user));
+
+      wrap.append(editBtn, resetPwBtn);
+
+      if (!isSelf) {
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className =
+          status === 'disabled'
+            ? 'icon-action-btn'
+            : 'icon-action-btn icon-action-btn--danger';
+        toggleBtn.textContent = status === 'disabled' ? 'Enable' : 'Disable';
+        toggleBtn.addEventListener('click', () => handleToggleUserStatus(user));
+        wrap.appendChild(toggleBtn);
+      }
+    }
+
+    tdActions.appendChild(wrap);
+    tr.append(tdAcct, tdRole, tdLinked, tdStatus, tdActions);
+    tbody.appendChild(tr);
+  });
+}
+
+function startEditUser(user) {
+  const form = document.querySelector('[data-user-form]');
+  if (!form) return;
+
+  clearFormErrors(form);
+  state.editingUserId = user.id;
+  form.fullName.value = user.fullName || '';
+  form.username.value = user.username || '';
+  form.email.value = user.email || '';
+  form.role.value = user.role || ROLES.MEMBER;
+  form.password.value = '';
+  userMemberLinkSelect?.setValue(user.linkedMemberId || '');
+
+  const pwField = form.querySelector('[data-user-password-field]');
+  if (pwField) pwField.hidden = true;
+
+  document.querySelector('[data-user-form-title]').textContent = `Edit Account: @${user.username}`;
+  document.querySelector('[data-user-submit-label]').textContent = 'Save Account Changes';
+  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function resetUserForm() {
+  const form = document.querySelector('[data-user-form]');
+  if (!form) return;
+
+  form.reset();
+  clearFormErrors(form);
+  state.editingUserId = null;
+  userMemberLinkSelect?.clear();
+
+  const pwField = form.querySelector('[data-user-password-field]');
+  if (pwField) pwField.hidden = false;
+
+  document.querySelector('[data-user-form-title]').textContent = 'Create User Account';
+  document.querySelector('[data-user-submit-label]').textContent = 'Create User Account';
+}
+
+async function handleApproveUser(user) {
+  if (!requireGitHubReady()) return;
+  try {
+    await adminUsersFetch(`/${encodeURIComponent(user.id)}/approve`, { method: 'POST' });
+    showToast(`Approved registration for @${user.username}.`, 'success');
+    await loadUserAccounts();
+  } catch (error) {
+    handleGitHubError(error);
+  }
+}
+
+async function handleRejectUser(user) {
+  const { confirmed } = await openConfirmDialog({
+    title: 'Reject Registration?',
+    message: `Reject the pending account registration for ${user.fullName || user.username} (@${user.username})?`,
+    confirmLabel: 'Reject Account',
+    danger: true,
+  });
+  if (!confirmed || !requireGitHubReady()) return;
+
+  try {
+    await adminUsersFetch(`/${encodeURIComponent(user.id)}/reject`, { method: 'POST' });
+    showToast(`Rejected registration for @${user.username}.`, 'info');
+    await loadUserAccounts();
+  } catch (error) {
+    handleGitHubError(error);
+  }
+}
+
+async function handleToggleUserStatus(user) {
+  const disabling = String(user.status).toLowerCase() !== 'disabled';
+  const nextStatus = disabling ? 'disabled' : 'active';
+
+  const { confirmed } = await openConfirmDialog({
+    title: disabling ? 'Disable User Account?' : 'Enable User Account?',
+    message: disabling
+      ? `Disable @${user.username}? They will no longer be able to sign in until re-enabled.`
+      : `Re-enable @${user.username} so they can sign in again?`,
+    confirmLabel: disabling ? 'Disable Account' : 'Enable Account',
+    danger: disabling,
+  });
+  if (!confirmed || !requireGitHubReady()) return;
+
+  try {
+    await adminUsersFetch(`/${encodeURIComponent(user.id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: nextStatus }),
+    });
+    showToast(
+      `Account @${user.username} is now ${nextStatus}.`,
+      disabling ? 'info' : 'success'
+    );
+    await loadUserAccounts();
+  } catch (error) {
+    handleGitHubError(error);
+  }
+}
+
+async function handleInitiatePasswordReset(user) {
+  const { confirmed } = await openConfirmDialog({
+    title: 'Initiate Password Reset?',
+    message: `Send a password reset link to ${user.email || `@${user.username}`}?`,
+    confirmLabel: 'Send Reset Link',
+  });
+  if (!confirmed || !requireGitHubReady()) return;
+
+  try {
+    await adminUsersFetch(`/${encodeURIComponent(user.id)}/reset-password`, { method: 'POST' });
+    showToast(`Password reset initiated for @${user.username}.`, 'success');
+  } catch (error) {
+    handleGitHubError(error);
+  }
 }

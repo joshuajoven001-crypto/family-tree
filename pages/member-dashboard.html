@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Family Member Dashboard — Quick access to our family tree, birthdays, directory, and photo archive.">
+  <title>Family Member Dashboard | Our Family Heritage</title>
+
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <link rel="stylesheet" href="../assets/css/auth.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header" data-site-header>
+    <div class="container header-inner">
+      <a class="brand" href="../index.html" aria-label="Our Family Heritage Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21V9"/>
+            <path d="M12 15l-5-4"/>
+            <path d="M12 13l5-4"/>
+            <circle cx="12" cy="6" r="3"/>
+            <circle cx="5.5" cy="9.5" r="2"/>
+            <circle cx="18.5" cy="7.5" r="2"/>
+            <path d="M8 21h8"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Family Heritage</span>
+          <span class="brand-tagline">Our Roots &amp; Legacy</span>
+        </span>
+      </a>
+
+      <button
+        type="button"
+        class="nav-toggle"
+        data-nav-toggle
+        aria-expanded="false"
+        aria-controls="primary-navigation"
+        aria-label="Toggle navigation menu"
+      >
+        <svg class="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+        <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+
+      <nav id="primary-navigation" class="site-nav" data-site-nav aria-label="Primary Navigation">
+        <ul class="nav-list">
+          <li><a class="nav-link" href="../index.html">Home</a></li>
+          <li><a class="nav-link" href="./tree.html">Family Tree</a></li>
+          <li><a class="nav-link" href="./members.html">Family Members</a></li>
+          <li><a class="nav-link" href="./gallery.html">Gallery</a></li>
+          <li>
+            <a class="nav-link nav-link--admin is-active" href="./member-dashboard.html" aria-current="page">
+              Member Area
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-banner">
+      <div class="container admin-header-bar">
+        <div>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="../index.html">Home</a>
+            <span class="breadcrumb-sep" aria-hidden="true">/</span>
+            <span aria-current="page">Family Member Dashboard</span>
+          </nav>
+          <h1 class="section-title" data-member-welcome>Family Member Dashboard</h1>
+          <p class="section-subtitle">Explore our family lineage, upcoming celebrations, and shared photo memories.</p>
+        </div>
+
+        <div class="session-bar">
+          <span class="session-pill session-pill--gold" data-role-pill>Family Member</span>
+          <span class="session-pill" data-session-timer hidden>Session: —</span>
+          <a class="btn btn--secondary" href="./my-account.html" data-my-account-link>My Account</a>
+          <a class="btn btn--secondary" href="./login.html" data-signin-link hidden>Sign In</a>
+          <button type="button" class="btn btn--primary" data-logout-btn hidden>Logout</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="auth-banner auth-banner--info" data-member-session-notice hidden></div>
+
+        <div class="dashboard-grid">
+          <div class="dashboard-card">
+            <h2>Interactive Family Tree</h2>
+            <p>Explore generations, trace parents and cousins, and inspect family branches.</p>
+            <a class="btn btn--primary" href="./tree.html">Open Family Tree</a>
+          </div>
+
+          <div class="dashboard-card">
+            <h2>Family Directory</h2>
+            <p>Search relatives by name or generation and read their full biographies.</p>
+            <a class="btn btn--secondary" href="./members.html">Browse Members</a>
+          </div>
+
+          <div class="dashboard-card">
+            <h2>Photo Archive</h2>
+            <p>Browse curated family reunions, milestones, and tagged family photos.</p>
+            <a class="btn btn--secondary" href="./gallery.html">View Gallery</a>
+          </div>
+        </div>
+
+        <div class="dashboard-card">
+          <h2>Upcoming Family Birthdays</h2>
+          <p>Next upcoming birthdays from the family archive.</p>
+          <div class="birthday-list" data-upcoming-birthdays></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21V9"/>
+            <path d="M12 15l-5-4"/>
+            <path d="M12 13l5-4"/>
+            <circle cx="12" cy="6" r="3"/>
+            <circle cx="5.5" cy="9.5" r="2"/>
+            <circle cx="18.5" cy="7.5" r="2"/>
+            <path d="M8 21h8"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Family Heritage</span>
+          <span class="brand-tagline">Our Roots &amp; Legacy</span>
+        </span>
+      </a>
+
+      <ul class="footer-nav" aria-label="Footer Navigation">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="./tree.html">Family Tree</a></li>
+        <li><a href="./members.html">Family Members</a></li>
+        <li><a href="./gallery.html">Gallery</a></li>
+        <li><a href="./login.html">Sign In</a></li>
+      </ul>
+
+      <div class="footer-copy">
+        <p>&copy; <span data-current-year>2026</span> Our Family Heritage. All rights reserved.</p>
+        <p>Crafted with care for generations to come.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/js/main.js" defer></script>
+  <script type="module" src="../assets/js/member-dashboard.js"></script>
+</body>
+</html>
