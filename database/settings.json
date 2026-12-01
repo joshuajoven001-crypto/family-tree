@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-01",
+  "siteTitle": "Our Family Heritage",
+  "familyName": "The Alvarez Family",
+  "tagline": "Our Roots & Legacy",
+  "foundedYear": 1966,
+  "rootMemberIds": ["mem-001", "mem-002"],
+  "defaultAvatar": "assets/images/avatar-placeholder.svg",
+  "display": {
+    "showNicknames": true,
+    "showLivingStatus": true,
+    "showBirthDates": true,
+    "dateLocale": "en-US"
+  },
+  "theme": {
+    "primary": "#1B3B2B",
+    "background": "#FAF7F2",
+    "surface": "#FFFFFF",
+    "accent": "#C5A059"
+  }
+}

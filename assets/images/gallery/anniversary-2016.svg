@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" fill="none">
+  <rect width="800" height="540" fill="#1B3B2B"/>
+  <rect x="24" y="24" width="752" height="492" rx="16" stroke="#C5A059" stroke-opacity="0.55" stroke-width="2"/>
+  <rect x="38" y="38" width="724" height="464" rx="10" stroke="#C5A059" stroke-opacity="0.22" stroke-width="1"/>
+  <!-- Interlocking golden rings -->
+  <circle cx="358" cy="246" r="72" stroke="#D8B979" stroke-width="5"/>
+  <circle cx="442" cy="246" r="72" stroke="#FAF7F2" stroke-opacity="0.9" stroke-width="5"/>
+  <text x="400" y="256" text-anchor="middle" font-family="Georgia, serif" font-size="34" fill="#D8B979">50</text>
+  <text x="400" y="386" text-anchor="middle" font-family="Georgia, serif" font-size="30" fill="#FAF7F2">Arthur &amp; Elena · Golden Anniversary</text>
+  <text x="400" y="420" text-anchor="middle" font-family="sans-serif" font-size="14" letter-spacing="3" fill="#D8B979">JUNE 18, 1966 – JUNE 18, 2016</text>
+</svg>

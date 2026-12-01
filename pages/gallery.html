@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explore treasured family photographs, reunions, and milestones.">
+  <title>Gallery | Our Family Heritage</title>
+
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <link rel="stylesheet" href="../assets/css/gallery.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header" data-site-header>
+    <div class="container header-inner">
+      <a class="brand" href="../index.html" aria-label="Our Family Heritage Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21V9"/>
+            <path d="M12 15l-5-4"/>
+            <path d="M12 13l5-4"/>
+            <circle cx="12" cy="6" r="3"/>
+            <circle cx="5.5" cy="9.5" r="2"/>
+            <circle cx="18.5" cy="7.5" r="2"/>
+            <path d="M8 21h8"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Family Heritage</span>
+          <span class="brand-tagline">Our Roots &amp; Legacy</span>
+        </span>
+      </a>
+
+      <button
+        type="button"
+        class="nav-toggle"
+        data-nav-toggle
+        aria-expanded="false"
+        aria-controls="primary-navigation"
+        aria-label="Toggle navigation menu"
+      >
+        <svg class="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+        <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+
+      <nav id="primary-navigation" class="site-nav" data-site-nav aria-label="Primary Navigation">
+        <ul class="nav-list">
+          <li><a class="nav-link" href="../index.html">Home</a></li>
+          <li><a class="nav-link" href="./tree.html">Family Tree</a></li>
+          <li><a class="nav-link" href="./members.html">Family Members</a></li>
+          <li><a class="nav-link is-active" href="./gallery.html" aria-current="page">Gallery</a></li>
+          <li>
+            <a class="nav-link nav-link--admin" href="./admin.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="10" rx="2"/>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+              </svg>
+              Admin
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-banner">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="../index.html">Home</a>
+          <span class="breadcrumb-sep" aria-hidden="true">/</span>
+          <span aria-current="page">Gallery</span>
+        </nav>
+        <h1 class="section-title">Family Photo Gallery</h1>
+        <p class="section-subtitle">Click any photograph to open a full preview, read its story, and explore pictured family members.</p>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Family photographs">
+      <div class="container">
+        <div class="gallery-toolbar">
+          <div class="gallery-filters" data-gallery-filters role="group" aria-label="Filter photos by category"></div>
+          <p class="gallery-count" data-gallery-count aria-live="polite">Loading gallery…</p>
+        </div>
+
+        <div class="gallery-grid" data-gallery-grid></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Image Preview Lightbox -->
+  <div
+    class="lightbox-backdrop"
+    data-lightbox
+    role="dialog"
+    aria-modal="true"
+    aria-label="Photo Preview"
+    aria-hidden="true"
+  >
+    <div class="lightbox-dialog">
+      <div class="lightbox-stage">
+        <img class="lightbox-image" data-lightbox-img alt="">
+
+        <button type="button" class="lightbox-close-btn" data-lightbox-close aria-label="Close photo preview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="18" height="18" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+
+        <button type="button" class="lightbox-nav-btn lightbox-nav-btn--prev" data-lightbox-prev aria-label="Previous photo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </button>
+
+        <button type="button" class="lightbox-nav-btn lightbox-nav-btn--next" data-lightbox-next aria-label="Next photo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="lightbox-details">
+        <div class="lightbox-header-row">
+          <h2 class="lightbox-title" data-lightbox-title></h2>
+          <span class="lightbox-meta" data-lightbox-meta></span>
+        </div>
+        <p class="lightbox-caption" data-lightbox-caption></p>
+        <div class="lightbox-tags" data-lightbox-tags></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21V9"/>
+            <path d="M12 15l-5-4"/>
+            <path d="M12 13l5-4"/>
+            <circle cx="12" cy="6" r="3"/>
+            <circle cx="5.5" cy="9.5" r="2"/>
+            <circle cx="18.5" cy="7.5" r="2"/>
+            <path d="M8 21h8"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Family Heritage</span>
+          <span class="brand-tagline">Our Roots &amp; Legacy</span>
+        </span>
+      </a>
+
+      <ul class="footer-nav" aria-label="Footer Navigation">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="./tree.html">Family Tree</a></li>
+        <li><a href="./members.html">Family Members</a></li>
+        <li><a href="./gallery.html">Gallery</a></li>
+        <li><a href="./admin.html">Admin</a></li>
+      </ul>
+
+      <div class="footer-copy">
+        <p>&copy; <span data-current-year>2026</span> Our Family Heritage. All rights reserved.</p>
+        <p>Crafted with care for generations to come.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/js/main.js" defer></script>
+  <script type="module" src="../assets/js/gallery.js"></script>
+</body>
+</html>

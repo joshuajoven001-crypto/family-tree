@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" fill="none">
+  <rect width="800" height="540" fill="#F7F0E1"/>
+  <rect x="20" y="20" width="760" height="500" rx="16" stroke="#C5A059" stroke-opacity="0.5" stroke-width="2"/>
+  <!-- Dining table & warm pendant glow -->
+  <ellipse cx="400" cy="210" rx="165" ry="95" fill="#C5A059" fill-opacity="0.16"/>
+  <line x1="400" y1="20" x2="400" y2="128" stroke="#1B3B2B" stroke-width="2.5"/>
+  <path d="M352 162 Q400 110 448 162 Z" fill="#1B3B2B"/>
+  <ellipse cx="400" cy="360" rx="220" ry="44" fill="#1B3B2B"/>
+  <ellipse cx="400" cy="352" rx="190" ry="32" fill="#FAF7F2"/>
+  <circle cx="320" cy="350" r="20" fill="#EBF2EE" stroke="#C5A059" stroke-width="2"/>
+  <circle cx="400" cy="346" r="24" fill="#EBF2EE" stroke="#C5A059" stroke-width="2"/>
+  <circle cx="480" cy="350" r="20" fill="#EBF2EE" stroke="#C5A059" stroke-width="2"/>
+  <text x="400" y="458" text-anchor="middle" font-family="Georgia, serif" font-size="27" fill="#1B3B2B">Sunday Dinner at the Morales Kitchen</text>
+  <text x="400" y="486" text-anchor="middle" font-family="sans-serif" font-size="13" letter-spacing="2" fill="#A6823B">SAN DIEGO · 2023</text>
+</svg>

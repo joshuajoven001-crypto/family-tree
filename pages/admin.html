@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Manage family tree members, relationships, site settings, and GitHub Pages publishing.">
+  <title>Admin Dashboard | Our Family Heritage</title>
+
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <link rel="stylesheet" href="../assets/css/admin.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header" data-site-header>
+    <div class="container header-inner">
+      <a class="brand" href="../index.html" aria-label="Our Family Heritage Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21V9"/>
+            <path d="M12 15l-5-4"/>
+            <path d="M12 13l5-4"/>
+            <circle cx="12" cy="6" r="3"/>
+            <circle cx="5.5" cy="9.5" r="2"/>
+            <circle cx="18.5" cy="7.5" r="2"/>
+            <path d="M8 21h8"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Family Heritage</span>
+          <span class="brand-tagline">Our Roots &amp; Legacy</span>
+        </span>
+      </a>
+
+      <button
+        type="button"
+        class="nav-toggle"
+        data-nav-toggle
+        aria-expanded="false"
+        aria-controls="primary-navigation"
+        aria-label="Toggle navigation menu"
+      >
+        <svg class="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+        <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+
+      <nav id="primary-navigation" class="site-nav" data-site-nav aria-label="Primary Navigation">
+        <ul class="nav-list">
+          <li><a class="nav-link" href="../index.html">Home</a></li>
+          <li><a class="nav-link" href="./tree.html">Family Tree</a></li>
+          <li><a class="nav-link" href="./members.html">Family Members</a></li>
+          <li><a class="nav-link" href="./gallery.html">Gallery</a></li>
+          <li>
+            <a class="nav-link nav-link--admin is-active" href="./admin.html" aria-current="page">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="10" rx="2"/>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+              </svg>
+              Admin
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-banner">
+      <div class="container admin-header-bar">
+        <div>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="../index.html">Home</a>
+            <span class="breadcrumb-sep" aria-hidden="true">/</span>
+            <span aria-current="page">Admin Dashboard</span>
+          </nav>
+          <h1 class="section-title">Admin Dashboard</h1>
+          <p class="section-subtitle">Manage family members, relationships, site settings, and publish updates to GitHub.</p>
+        </div>
+
+        <div class="admin-header-actions">
+          <span class="connection-badge" data-connection-badge>GitHub Not Connected</span>
+          <button type="button" class="btn btn--primary" data-open-github-tab>GitHub Connection</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <!-- Summary Stats -->
+        <div class="admin-stats">
+          <div class="admin-stat-card">
+            <p class="admin-stat-label">Total Members</p>
+            <p class="admin-stat-value" data-admin-stat="members">0</p>
+          </div>
+          <div class="admin-stat-card">
+            <p class="admin-stat-label">Marriages &amp; Partnerships</p>
+            <p class="admin-stat-value" data-admin-stat="relationships">0</p>
+          </div>
+          <div class="admin-stat-card">
+            <p class="admin-stat-label">Family Archive</p>
+            <p class="admin-stat-value" data-admin-stat="family">—</p>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+          <button type="button" class="admin-tab is-active" role="tab" aria-selected="true" data-tab="members">
+            Family Members
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="relationships">
+            Relationships
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="settings">
+            Site Settings
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="backup">
+            Backup &amp; Restore
+          </button>
+          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="github">
+            GitHub Connection
+          </button>
+        </div>
+
+        <!-- PANEL 1: Family Members -->
+        <div class="admin-panel" data-panel="members">
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title" data-member-form-title>Add New Family Member</h2>
+              <button type="button" class="btn btn--secondary" data-open-add-member>+ New Member</button>
+            </div>
+
+            <form data-member-form novalidate>
+              <div class="admin-form-grid">
+                <div class="form-field">
+                  <label class="form-label" for="m-firstName">First Name <span class="req">*</span></label>
+                  <input class="form-input" id="m-firstName" name="firstName" type="text" required>
+                  <span class="form-error"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="m-middleName">Middle Name</label>
+                  <input class="form-input" id="m-middleName" name="middleName" type="text">
+                  <span class="form-error"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="m-lastName">Last Name <span class="req">*</span></label>
+                  <input class="form-input" id="m-lastName" name="lastName" type="text" required>
+                  <span class="form-error"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="m-nickname">Nickname</label>
+                  <input class="form-input" id="m-nickname" name="nickname" type="text">
+                  <span class="form-error"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="m-birthDate">Birth Date <span class="req">*</span></label>
+                  <input class="form-input" id="m-birthDate" name="birthDate" type="date" required>
+                  <span class="form-error"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="m-gender">Gender</label>
+                  <select class="form-select" id="m-gender" name="gender">
+                    <option value="Female">Female</option>
+                    <option value="Male">Male</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  <span class="form-error"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="m-status">Status</label>
+                  <select class="form-select" id="m-status" name="status">
+                    <option value="Living">Living</option>
+                    <option value="Deceased">Deceased</option>
+                  </select>
+                  <span class="form-error"></span>
+                </div>
+
+                <div class="form-field" data-death-date-field hidden>
+                  <label class="form-label" for="m-deathDate">Date of Passing</label>
+                  <input class="form-input" id="m-deathDate" name="deathDate" type="date">
+                  <span class="form-error"></span>
+                </div>
+
+                <!-- Profile Picture Upload -->
+                <div class="form-field form-field--full">
+                  <span class="form-label">Profile Picture</span>
+                  <div class="avatar-upload-row">
+                    <img
+                      class="avatar-preview"
+                      data-avatar-preview
+                      src="../assets/images/avatar-placeholder.svg"
+                      alt="Profile picture preview"
+                    >
+                    <div class="avatar-upload-controls">
+                      <label class="btn btn--secondary" for="m-avatar" style="align-self: flex-start;">
+                        Upload Profile Picture
+                      </label>
+                      <input
+                        id="m-avatar"
+                        class="file-input-hidden"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                        data-avatar-input
+                      >
+                      <span class="form-hint" data-avatar-filename>JPG, PNG, WebP, or SVG (max 2 MB)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Assign Parents (Searchable Dropdowns) -->
+                <div class="form-field">
+                  <label class="form-label" for="ss-father">Assign Father</label>
+                  <div class="searchable-select" data-select="father">
+                    <div class="searchable-input-wrap">
+                      <input id="ss-father" type="text" class="searchable-input" data-ss-input autocomplete="off">
+                      <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear father" hidden>×</button>
+                    </div>
+                    <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="ss-mother">Assign Mother</label>
+                  <div class="searchable-select" data-select="mother">
+                    <div class="searchable-input-wrap">
+                      <input id="ss-mother" type="text" class="searchable-input" data-ss-input autocomplete="off">
+                      <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear mother" hidden>×</button>
+                    </div>
+                    <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
+                  </div>
+                </div>
+
+                <!-- Assign Spouse / Partner (Searchable Dropdown) -->
+                <div class="form-field">
+                  <label class="form-label" for="ss-quick-spouse">Assign Spouse / Partner</label>
+                  <div class="searchable-select" data-select="quick-spouse">
+                    <div class="searchable-input-wrap">
+                      <input id="ss-quick-spouse" type="text" class="searchable-input" data-ss-input autocomplete="off">
+                      <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear spouse" hidden>×</button>
+                    </div>
+                    <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
+                  </div>
+                  <span class="form-hint">For detailed dates/notes, use the Relationships tab.</span>
+                </div>
+
+                <!-- Assign Children (Searchable Dropdown + Chips) -->
+                <div class="form-field">
+                  <label class="form-label" for="ss-add-child">Assign Children</label>
+                  <div class="searchable-select" data-select="add-child">
+                    <div class="searchable-input-wrap">
+                      <input id="ss-add-child" type="text" class="searchable-input" data-ss-input autocomplete="off">
+                      <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear child search" hidden>×</button>
+                    </div>
+                    <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
+                  </div>
+                  <div class="chip-list" data-assigned-children></div>
+                </div>
+
+                <!-- Biography -->
+                <div class="form-field form-field--full">
+                  <label class="form-label" for="m-biography">Biography</label>
+                  <textarea class="form-textarea" id="m-biography" name="biography" placeholder="Write a brief life story, milestones, or cherished memories..."></textarea>
+                  <span class="form-error"></span>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn--secondary" data-member-form-cancel>Clear Form</button>
+                <button type="submit" class="btn btn--primary" data-member-submit-label>Save Member to GitHub</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Members List Table -->
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Family Members Directory</h2>
+              <input
+                type="search"
+                class="admin-search-input"
+                data-admin-member-search
+                placeholder="Filter members by name..."
+                aria-label="Filter members table"
+              >
+            </div>
+
+            <div class="table-scroll">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Birth Date</th>
+                    <th>Parents</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody data-members-tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2: Relationships -->
+        <div class="admin-panel" data-panel="relationships" hidden>
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title" data-rel-form-title>Add Marriage or Partnership</h2>
+            </div>
+
+            <form data-rel-form novalidate>
+              <div class="admin-form-grid">
+                <div class="form-field">
+                  <label class="form-label" for="ss-rel-p1">Partner 1 <span class="req">*</span></label>
+                  <div class="searchable-select" data-select="rel-partner1">
+                    <div class="searchable-input-wrap">
+                      <input id="ss-rel-p1" type="text" class="searchable-input" data-ss-input autocomplete="off">
+                      <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear Partner 1" hidden>×</button>
+                    </div>
+                    <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="ss-rel-p2">Partner 2 <span class="req">*</span></label>
+                  <div class="searchable-select" data-select="rel-partner2">
+                    <div class="searchable-input-wrap">
+                      <input id="ss-rel-p2" type="text" class="searchable-input" data-ss-input autocomplete="off">
+                      <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear Partner 2" hidden>×</button>
+                    </div>
+                    <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="r-type">Relationship Type</label>
+                  <select class="form-select" id="r-type" name="type">
+                    <option value="marriage">Marriage</option>
+                    <option value="partnership">Partnership</option>
+                  </select>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="r-status">Status</label>
+                  <select class="form-select" id="r-status" name="status">
+                    <option value="active">Active</option>
+                    <option value="widowed">Widowed</option>
+                    <option value="divorced">Divorced</option>
+                    <option value="separated">Separated</option>
+                  </select>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="r-startDate">Start Date</label>
+                  <input class="form-input" id="r-startDate" name="startDate" type="date">
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="r-endDate">End Date (Optional)</label>
+                  <input class="form-input" id="r-endDate" name="endDate" type="date">
+                  <span class="form-error"></span>
+                </div>
+
+                <div class="form-field form-field--full">
+                  <label class="form-label" for="r-location">Location</label>
+                  <input class="form-input" id="r-location" name="location" type="text" placeholder="e.g. Santa Barbara, California">
+                </div>
+
+                <div class="form-field form-field--full">
+                  <label class="form-label" for="r-notes">Notes</label>
+                  <textarea class="form-textarea" id="r-notes" name="notes" placeholder="Optional milestone notes..."></textarea>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn--secondary" data-rel-cancel>Clear Form</button>
+                <button type="submit" class="btn btn--primary" data-rel-submit-label>Save Relationship to GitHub</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Recorded Marriages &amp; Partnerships</h2>
+            </div>
+            <div class="table-scroll">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Partners</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Start Date</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody data-rel-tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 3: Site Settings -->
+        <div class="admin-panel" data-panel="settings" hidden>
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Website Title &amp; Family Settings</h2>
+            </div>
+
+            <form data-settings-form novalidate>
+              <div class="admin-form-grid">
+                <div class="form-field">
+                  <label class="form-label" for="s-siteTitle">Website Title <span class="req">*</span></label>
+                  <input class="form-input" id="s-siteTitle" name="siteTitle" type="text" required>
+                  <span class="form-error"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="s-familyName">Family Surname / Name <span class="req">*</span></label>
+                  <input class="form-input" id="s-familyName" name="familyName" type="text" required>
+                  <span class="form-error"></span>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="s-tagline">Tagline</label>
+                  <input class="form-input" id="s-tagline" name="tagline" type="text">
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="s-foundedYear">Founded Year</label>
+                  <input class="form-input" id="s-foundedYear" name="foundedYear" type="number" min="1000" max="2100">
+                </div>
+
+                <div class="form-field form-field--full">
+                  <span class="form-label">Display Preferences</span>
+                  <label class="checkbox-row">
+                    <input type="checkbox" name="showNicknames"> Show member nicknames
+                  </label>
+                  <label class="checkbox-row">
+                    <input type="checkbox" name="showLivingStatus"> Show living / deceased status badges
+                  </label>
+                  <label class="checkbox-row">
+                    <input type="checkbox" name="showBirthDates"> Show birth dates on profiles
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn--primary" data-settings-submit>Save Settings to GitHub</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- PANEL 4: Backup & Restore -->
+        <div class="admin-panel" data-panel="backup" hidden>
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Download Portable Database Backup</h2>
+            </div>
+            <p class="section-subtitle" style="margin-bottom: var(--space-5);">
+              Export the complete family database (<code>members</code>, <code>relationships</code>, and <code>settings</code>) into a single portable JSON file. Keep regular backups or use this file to move the website to any future hosting platform.
+            </p>
+            <div class="admin-header-actions">
+              <button type="button" class="btn btn--primary" data-backup-download-all>
+                Download Complete JSON Backup
+              </button>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Import &amp; Validate Previous Backup</h2>
+            </div>
+            <p class="section-subtitle" style="margin-bottom: var(--space-4);">
+              Select a previous portable JSON backup file. Every record, parent link, relationship, and ancestry path is validated before restoring to GitHub.
+            </p>
+
+            <div class="backup-upload-row">
+              <label class="btn btn--secondary" for="backup-file-input">
+                Choose Backup JSON File
+              </label>
+              <input
+                id="backup-file-input"
+                class="file-input-hidden"
+                type="file"
+                accept="application/json,.json"
+                data-backup-import-input
+              >
+              <span class="form-hint">Accepts portable backup bundles (<code>.json</code>).</span>
+            </div>
+
+            <div class="validation-box" data-backup-validation hidden></div>
+
+            <div class="form-actions">
+              <button type="button" class="btn btn--danger" data-backup-restore-btn disabled>
+                Restore Backup to GitHub
+              </button>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">GitHub Database Commit History</h2>
+              <button type="button" class="btn btn--secondary" data-commits-refresh>Refresh History</button>
+            </div>
+            <div class="commits-list" data-commits-list>
+              <p class="form-hint">Connect your GitHub repository in the GitHub Connection tab to view database commit history.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 5: GitHub Connection -->
+        <div class="admin-panel" data-panel="github" hidden>
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">GitHub Repository Storage</h2>
+            </div>
+
+            <form data-github-form novalidate>
+              <div class="admin-form-grid">
+                <div class="form-field">
+                  <label class="form-label" for="gh-owner">GitHub Username <span class="req">*</span></label>
+                  <input class="form-input" id="gh-owner" name="owner" type="text" placeholder="e.g. your-username" required>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="gh-repo">Repository Name <span class="req">*</span></label>
+                  <input class="form-input" id="gh-repo" name="repo" type="text" placeholder="e.g. family-tree" required>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="gh-branch">Branch Name <span class="req">*</span></label>
+                  <input class="form-input" id="gh-branch" name="branch" type="text" value="main" required>
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="gh-token">Fine-Grained Personal Access Token <span class="req">*</span></label>
+                  <input class="form-input" id="gh-token" name="token" type="password" placeholder="github_pat_..." autocomplete="off" required>
+                  <span class="form-hint">Kept in memory only for this editing session. Cleared automatically on reload.</span>
+                </div>
+              </div>
+
+              <div class="public-notice">
+                <strong>Public Repository Notice:</strong> GitHub Pages serves this repository publicly. All published JSON files (<code>database/*.json</code>) and uploaded photographs (<code>assets/images/</code>) are public information—do not store sensitive private data here. Every save verifies the latest GitHub file SHA first to prevent overwriting newer changes.
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn--secondary" data-github-reload>Reload from GitHub</button>
+                <button type="button" class="btn btn--primary" data-github-test>Test Connection</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Accessible Confirmation Modal -->
+  <div class="confirm-backdrop" data-confirm-backdrop role="alertdialog" aria-modal="true" aria-hidden="true">
+    <div class="confirm-dialog">
+      <h2 class="confirm-title" data-confirm-title>Confirm Action</h2>
+      <p class="confirm-message" data-confirm-message></p>
+      <label class="checkbox-row confirm-backup-row" data-confirm-backup-row hidden>
+        <input type="checkbox" data-confirm-backup-checkbox checked>
+        Download a portable JSON backup before proceeding
+      </label>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn--secondary" data-confirm-cancel>Cancel</button>
+        <button type="button" class="btn btn--primary" data-confirm-ok>Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" data-toast-container aria-live="polite"></div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21V9"/>
+            <path d="M12 15l-5-4"/>
+            <path d="M12 13l5-4"/>
+            <circle cx="12" cy="6" r="3"/>
+            <circle cx="5.5" cy="9.5" r="2"/>
+            <circle cx="18.5" cy="7.5" r="2"/>
+            <path d="M8 21h8"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Family Heritage</span>
+          <span class="brand-tagline">Our Roots &amp; Legacy</span>
+        </span>
+      </a>
+
+      <ul class="footer-nav" aria-label="Footer Navigation">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="./tree.html">Family Tree</a></li>
+        <li><a href="./members.html">Family Members</a></li>
+        <li><a href="./gallery.html">Gallery</a></li>
+        <li><a href="./admin.html">Admin</a></li>
+      </ul>
+
+      <div class="footer-copy">
+        <p>&copy; <span data-current-year>2026</span> Our Family Heritage. All rights reserved.</p>
+        <p>Crafted with care for generations to come.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/js/main.js" defer></script>
+  <script type="module" src="../assets/js/admin.js"></script>
+</body>
+</html>

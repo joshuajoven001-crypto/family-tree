@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" fill="none">
+  <rect width="800" height="540" fill="#132A1F"/>
+  <rect x="22" y="22" width="756" height="496" rx="16" stroke="#C5A059" stroke-opacity="0.5" stroke-width="2"/>
+  <!-- Musical staff & warm gold notes -->
+  <g stroke="#C5A059" stroke-opacity="0.35" stroke-width="1.5">
+    <line x1="90" y1="210" x2="710" y2="210"/>
+    <line x1="90" y1="230" x2="710" y2="230"/>
+    <line x1="90" y1="250" x2="710" y2="250"/>
+    <line x1="90" y1="270" x2="710" y2="270"/>
+    <line x1="90" y1="290" x2="710" y2="290"/>
+  </g>
+  <circle cx="240" cy="270" r="14" fill="#D8B979"/>
+  <line x1="253" y1="270" x2="253" y2="188" stroke="#D8B979" stroke-width="3.5"/>
+  <circle cx="360" cy="250" r="14" fill="#FAF7F2"/>
+  <line x1="373" y1="250" x2="373" y2="170" stroke="#FAF7F2" stroke-width="3.5"/>
+  <circle cx="480" cy="230" r="14" fill="#D8B979"/>
+  <line x1="493" y1="230" x2="493" y2="152" stroke="#D8B979" stroke-width="3.5"/>
+  <line x1="373" y1="170" x2="493" y2="152" stroke="#D8B979" stroke-width="5"/>
+  <text x="400" y="392" text-anchor="middle" font-family="Georgia, serif" font-size="29" fill="#FAF7F2">Winter Acoustic Evening</text>
+  <text x="400" y="424" text-anchor="middle" font-family="sans-serif" font-size="13" letter-spacing="2.5" fill="#D8B979">MONTEREY · DECEMBER 2025</text>
+</svg>

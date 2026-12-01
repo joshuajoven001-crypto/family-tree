@@ -1,0 +1,550 @@
+/* ==========================================================================
+   Family Members Directory & Individual Profile Modal Styles
+   ========================================================================== */
+
+.directory-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.directory-search {
+  position: relative;
+  flex: 1 1 260px;
+  max-width: 380px;
+}
+
+.directory-search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 17px;
+  height: 17px;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.directory-search-input {
+  width: 100%;
+  padding: 0.65rem 2.2rem 0.65rem 2.5rem;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  background-color: var(--color-cream-100);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+.directory-search-input:focus {
+  outline: none;
+  background-color: var(--color-white);
+  border-color: var(--color-gold-500);
+  box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.22);
+}
+
+.directory-search-clear {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+}
+
+.directory-search-clear:hover {
+  background-color: var(--color-cream-200);
+  color: var(--color-forest-800);
+}
+
+.directory-search-clear[hidden] {
+  display: none;
+}
+
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.filter-pill {
+  padding: 0.45rem 0.95rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background-color: var(--color-cream-100);
+  border: 1px solid var(--color-border-subtle);
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.filter-pill:hover {
+  color: var(--color-forest-800);
+  border-color: var(--color-border-gold);
+}
+
+.filter-pill.is-active {
+  background-color: var(--color-forest-800);
+  color: var(--color-white);
+  border-color: var(--color-forest-800);
+}
+
+.directory-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+/* ==========================================================================
+   Member Profile Cards Grid
+   ========================================================================== */
+
+.members-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-6);
+}
+
+.member-card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
+}
+
+.member-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-border-gold);
+}
+
+.member-card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.member-card-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  border: 2px solid var(--color-gold-500);
+  background-color: var(--color-forest-100);
+  flex-shrink: 0;
+}
+
+.member-card-name {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: var(--color-forest-800);
+  line-height: 1.2;
+}
+
+.member-card-nick {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-gold-600);
+  margin-top: 2px;
+}
+
+.member-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.member-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 600;
+  background-color: var(--color-forest-100);
+  color: var(--color-forest-800);
+}
+
+.member-badge--gold {
+  background-color: var(--color-gold-100);
+  color: var(--color-gold-600);
+}
+
+.member-badge--deceased {
+  background-color: var(--color-cream-200);
+  color: var(--color-text-secondary);
+}
+
+.member-card-birthday {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-3);
+}
+
+.member-card-birthday svg {
+  width: 15px;
+  height: 15px;
+  color: var(--color-gold-600);
+  flex-shrink: 0;
+}
+
+.member-card-bio {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  margin-bottom: var(--space-5);
+  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.member-card-actions {
+  display: flex;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.card-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0.58rem 0.9rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.card-btn--primary {
+  background-color: var(--color-forest-800);
+  color: var(--color-white);
+  border: 1px solid var(--color-forest-800);
+}
+
+.card-btn--primary:hover {
+  background-color: var(--color-forest-700);
+}
+
+.card-btn--outline {
+  background-color: var(--color-white);
+  color: var(--color-forest-800);
+  border: 1px solid var(--color-border-gold);
+}
+
+.card-btn--outline:hover {
+  background-color: var(--color-gold-100);
+  border-color: var(--color-gold-500);
+}
+
+.card-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: var(--space-12) var(--space-6);
+  background-color: var(--color-white);
+  border: 1px dashed var(--color-border-gold);
+  border-radius: var(--radius-lg);
+}
+
+.empty-state h2 {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  color: var(--color-forest-800);
+  margin-bottom: var(--space-2);
+}
+
+.empty-state p {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+/* ==========================================================================
+   Individual Member Profile Modal
+   ========================================================================== */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background-color: rgba(19, 42, 31, 0.48);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--transition-base), visibility var(--transition-base);
+}
+
+.modal-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.profile-modal {
+  width: min(640px, 100%);
+  max-height: min(88vh, 820px);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-gold);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform: translateY(14px) scale(0.98);
+  transition: transform var(--transition-base);
+}
+
+.modal-backdrop.is-open .profile-modal {
+  transform: translateY(0) scale(1);
+}
+
+.profile-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-6);
+  background-color: var(--color-cream-100);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.profile-modal-eyebrow {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-gold-600);
+}
+
+.modal-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  color: var(--color-forest-800);
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-white);
+  transition: background-color var(--transition-fast);
+}
+
+.modal-close-btn:hover {
+  background-color: var(--color-forest-100);
+}
+
+.modal-close-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.profile-modal-body {
+  padding: var(--space-6);
+  overflow-y: auto;
+}
+
+.profile-modal-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
+}
+
+.profile-modal-avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  border: 2px solid var(--color-gold-500);
+  background-color: var(--color-forest-100);
+  flex-shrink: 0;
+}
+
+.profile-modal-name {
+  font-family: var(--font-serif);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  color: var(--color-forest-800);
+  line-height: 1.2;
+}
+
+.profile-modal-nick {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-gold-600);
+  margin-top: 2px;
+}
+
+.profile-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+.profile-info-box {
+  background-color: var(--color-cream-100);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+
+.profile-info-label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+  margin-bottom: 2px;
+}
+
+.profile-info-value {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-forest-800);
+}
+
+.profile-block {
+  margin-bottom: var(--space-5);
+}
+
+.profile-block-title {
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-forest-800);
+  margin-bottom: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.profile-block-text {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.65;
+}
+
+.profile-relations-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+}
+
+.profile-rel-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-cream-100);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  text-align: left;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.profile-rel-btn:hover {
+  border-color: var(--color-gold-500);
+  background-color: var(--color-gold-100);
+}
+
+.profile-rel-name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-forest-800);
+}
+
+.profile-rel-sub {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.profile-none {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.profile-modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  background-color: var(--color-cream-100);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+  .members-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .members-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .directory-search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .profile-modal-hero {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .profile-info-grid,
+  .profile-relations-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-modal-footer {
+    justify-content: stretch;
+  }
+
+  .profile-modal-footer .btn {
+    width: 100%;
+  }
+}

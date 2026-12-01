@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explore our interactive Family Tree across generations.">
+  <title>Family Tree | Our Family Heritage</title>
+
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <link rel="stylesheet" href="../assets/css/tree.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header" data-site-header>
+    <div class="container header-inner">
+      <a class="brand" href="../index.html" aria-label="Our Family Heritage Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21V9"/>
+            <path d="M12 15l-5-4"/>
+            <path d="M12 13l5-4"/>
+            <circle cx="12" cy="6" r="3"/>
+            <circle cx="5.5" cy="9.5" r="2"/>
+            <circle cx="18.5" cy="7.5" r="2"/>
+            <path d="M8 21h8"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Family Heritage</span>
+          <span class="brand-tagline">Our Roots &amp; Legacy</span>
+        </span>
+      </a>
+
+      <button
+        type="button"
+        class="nav-toggle"
+        data-nav-toggle
+        aria-expanded="false"
+        aria-controls="primary-navigation"
+        aria-label="Toggle navigation menu"
+      >
+        <svg class="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+        <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+
+      <nav id="primary-navigation" class="site-nav" data-site-nav aria-label="Primary Navigation">
+        <ul class="nav-list">
+          <li><a class="nav-link" href="../index.html">Home</a></li>
+          <li><a class="nav-link is-active" href="./tree.html" aria-current="page">Family Tree</a></li>
+          <li><a class="nav-link" href="./members.html">Family Members</a></li>
+          <li><a class="nav-link" href="./gallery.html">Gallery</a></li>
+          <li>
+            <a class="nav-link nav-link--admin" href="./admin.html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="10" rx="2"/>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+              </svg>
+              Admin
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="tree-page-banner">
+      <div class="container tree-banner-row">
+        <div>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="../index.html">Home</a>
+            <span class="breadcrumb-sep" aria-hidden="true">/</span>
+            <span aria-current="page">Family Tree</span>
+          </nav>
+          <h1 class="section-title">Interactive Family Tree</h1>
+          <p class="section-subtitle">Pan, zoom, search, and click any member card to view their story and family connections.</p>
+        </div>
+
+        <div class="tree-banner-meta" aria-label="Tree legend">
+          <span class="legend-item">
+            <span class="legend-line" aria-hidden="true"></span>
+            Marriage
+          </span>
+          <span class="legend-item">
+            <span class="legend-line legend-line--dashed" aria-hidden="true"></span>
+            Partnership
+          </span>
+          <span class="legend-item">
+            <span class="legend-dot" aria-hidden="true"></span>
+            Living
+          </span>
+          <span class="legend-item">
+            <span class="legend-dot legend-dot--deceased" aria-hidden="true"></span>
+            Deceased
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <section class="tree-section" aria-label="Family tree canvas">
+      <div class="container">
+        <div class="tree-workspace">
+          <!-- Toolbar: Search + Zoom Controls -->
+          <div class="tree-toolbar">
+            <div class="tree-search">
+              <svg class="tree-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/>
+                <path d="M20 20l-3.5-3.5"/>
+              </svg>
+              <input
+                type="search"
+                class="tree-search-input"
+                data-tree-search
+                placeholder="Search by name, nickname, or birth year..."
+                autocomplete="off"
+                aria-label="Search family members"
+              >
+              <button
+                type="button"
+                class="tree-search-clear"
+                data-tree-search-clear
+                aria-label="Clear search"
+                hidden
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="14" height="14" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18"/>
+                </svg>
+              </button>
+              <div class="tree-search-results" data-tree-search-results role="listbox" hidden></div>
+            </div>
+
+            <div class="tree-controls" aria-label="Zoom and view controls">
+              <div class="control-group">
+                <button type="button" class="tree-ctrl-btn" data-zoom-out aria-label="Zoom out" title="Zoom out">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M5 12h14"/>
+                  </svg>
+                </button>
+                <span class="zoom-readout" data-zoom-readout aria-live="polite">100%</span>
+                <button type="button" class="tree-ctrl-btn" data-zoom-in aria-label="Zoom in" title="Zoom in">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"/>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="control-group">
+                <button type="button" class="tree-ctrl-btn" data-zoom-reset aria-label="Reset view to fit tree" title="Reset view">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                    <path d="M3 3v5h5"/>
+                  </svg>
+                  <span>Reset</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive SVG Stage -->
+          <div class="tree-stage" data-tree-stage>
+            <svg class="tree-svg" data-tree-svg role="img" aria-label="Interactive generational family tree">
+              <g data-tree-viewport></g>
+            </svg>
+
+            <div class="tree-status-overlay" data-tree-status>
+              <div class="tree-status-card">
+                <h2 data-tree-status-title>Loading Family Tree…</h2>
+                <p data-tree-status-text>Reading family records from the JSON archive.</p>
+              </div>
+            </div>
+
+            <span class="tree-hint">Drag to pan · Scroll or pinch to zoom · Click a card for profile</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Member Profile Slide-Over Drawer -->
+  <div class="profile-backdrop" data-profile-backdrop></div>
+  <aside
+    class="profile-drawer"
+    data-profile-drawer
+    aria-label="Member Profile"
+    aria-hidden="true"
+  >
+    <div class="profile-drawer-header">
+      <span class="profile-drawer-title">Member Profile</span>
+      <button type="button" class="profile-close-btn" data-profile-close aria-label="Close profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="profile-drawer-body" data-profile-body></div>
+  </aside>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21V9"/>
+            <path d="M12 15l-5-4"/>
+            <path d="M12 13l5-4"/>
+            <circle cx="12" cy="6" r="3"/>
+            <circle cx="5.5" cy="9.5" r="2"/>
+            <circle cx="18.5" cy="7.5" r="2"/>
+            <path d="M8 21h8"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Family Heritage</span>
+          <span class="brand-tagline">Our Roots &amp; Legacy</span>
+        </span>
+      </a>
+
+      <ul class="footer-nav" aria-label="Footer Navigation">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="./tree.html">Family Tree</a></li>
+        <li><a href="./members.html">Family Members</a></li>
+        <li><a href="./gallery.html">Gallery</a></li>
+        <li><a href="./admin.html">Admin</a></li>
+      </ul>
+
+      <div class="footer-copy">
+        <p>&copy; <span data-current-year>2026</span> Our Family Heritage. All rights reserved.</p>
+        <p>Crafted with care for generations to come.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/js/main.js" defer></script>
+  <script type="module" src="../assets/js/tree.js"></script>
+</body>
+</html>
