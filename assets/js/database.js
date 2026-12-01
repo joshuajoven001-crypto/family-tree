@@ -4,7 +4,7 @@
    compatible with both local development and GitHub Pages.
    ========================================================================== */
 
-import { API_ORIGIN } from './config.js';
+import { PROD_API_ORIGIN } from './config.js';
 
 const DATABASE_BASE_URL = new URL('../../database/', import.meta.url);
 const PROJECT_ROOT_URL = new URL('../../', import.meta.url);
@@ -14,15 +14,15 @@ let inflightPromise = null;
 
 /**
  * Fetches and parses a JSON file.
- * - When API_ORIGIN is configured (Cloudflare Worker + Private GitHub repo),
+ * - When PROD_API_ORIGIN is configured (Cloudflare Worker + Private GitHub repo),
  *   fetches through the authenticated Worker endpoint (/api/family/data/:file).
- * - Otherwise loads from the local /database folder for static preview.
+ * - Otherwise loads from the local /database folder for localhost / static preview.
  * @param {string} filename
  * @returns {Promise<object>}
  */
 async function fetchJson(filename) {
-  if (API_ORIGIN) {
-    const workerUrl = `${API_ORIGIN.replace(/\/+$/, '')}/api/family/data/${encodeURIComponent(filename)}`;
+  if (PROD_API_ORIGIN) {
+    const workerUrl = `${PROD_API_ORIGIN.replace(/\/+$/, '')}/api/family/data/${encodeURIComponent(filename)}`;
     const res = await fetch(workerUrl, {
       credentials: 'include',
       cache: 'no-store',

@@ -1,5 +1,6 @@
 .agents/
 graphify-out/
 backups/
+worker/.local-auth.sqlite
 .DS_Store
 Thumbs.db

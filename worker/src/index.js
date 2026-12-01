@@ -267,7 +267,7 @@ async function handleLogin(request, env) {
     user: sanitizeUser(user),
     expiresAt,
   });
-  res.headers.set('Set-Cookie', buildSessionCookie(rawToken, ttlHours * 3600));
+  res.headers.set('Set-Cookie', buildSessionCookie(rawToken, ttlHours * 3600, env));
   return res;
 }
 
@@ -422,7 +422,7 @@ async function handleLogout(request, env) {
     await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run();
   }
   const res = jsonResponse({ ok: true });
-  res.headers.set('Set-Cookie', buildSessionCookie('', 0));
+  res.headers.set('Set-Cookie', buildSessionCookie('', 0, env));
   return res;
 }
 
@@ -904,7 +904,10 @@ function sanitizeUser(row) {
   };
 }
 
-function buildSessionCookie(value, maxAgeSeconds) {
+function buildSessionCookie(value, maxAgeSeconds, env = {}) {
+  if (env.LOCAL_DEV === 'true') {
+    return `${SESSION_COOKIE_NAME}=${value}; Path=/; Max-Age=${maxAgeSeconds}; HttpOnly; SameSite=Lax`;
+  }
   return `${SESSION_COOKIE_NAME}=${value}; Path=/; Max-Age=${maxAgeSeconds}; HttpOnly; Secure; SameSite=None`;
 }
 
