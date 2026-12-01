@@ -312,14 +312,76 @@ function renderSvgTree(rootUnits, maxGeneration) {
   const connectorLayer = createSvgEl('g', { class: 'layer-connectors' });
   const nodeLayer = createSvgEl('g', { class: 'layer-nodes' });
 
-  // Generation row guides & labels
+  // Distinct per-generation colors (vertical accent bar + soft low-opacity band)
+  const GEN_COLORS = [
+    '#1B6B4A', // Gen 1: Forest Emerald
+    '#C58B2B', // Gen 2: Warm Gold
+    '#3B6EA5', // Gen 3: Heritage Blue
+    '#B85D4C', // Gen 4: Terracotta
+    '#7C5295', // Gen 5: Plum
+    '#2A8A8A', // Gen 6: Deep Teal
+  ];
+
+  // Generation row bands, vertical colored lines & labels
   for (let gen = 1; gen <= maxGeneration; gen += 1) {
     const rowY = PAD_TOP + (gen - 1) * (CARD_H + GEN_GAP);
-    const labelY = rowY + CARD_H / 2 + 4;
+    const bandTop = rowY - 16;
+    const bandHeight = CARD_H + 32;
+    const bandWidth = Math.max(state.worldBounds.width - 32, 320);
+    const color = GEN_COLORS[(gen - 1) % GEN_COLORS.length];
+
+    // Soft tinted generation band
+    guideLayer.appendChild(
+      createSvgEl('rect', {
+        x: 16,
+        y: bandTop,
+        width: bandWidth,
+        height: bandHeight,
+        rx: 14,
+        fill: color,
+        'fill-opacity': '0.06',
+        stroke: color,
+        'stroke-opacity': '0.16',
+        'stroke-width': '1',
+      })
+    );
+
+    // Vertical colored line on the left of each generation with opacity
+    guideLayer.appendChild(
+      createSvgEl('rect', {
+        x: 16,
+        y: bandTop,
+        width: 6,
+        height: bandHeight,
+        rx: 3,
+        fill: color,
+        'fill-opacity': '0.68',
+      })
+    );
+
+    // Generation label pill next to the vertical bar
+    const pillY = rowY + CARD_H / 2 - 12;
+    guideLayer.appendChild(
+      createSvgEl('rect', {
+        x: 30,
+        y: pillY,
+        width: 52,
+        height: 24,
+        rx: 12,
+        fill: color,
+        'fill-opacity': '0.14',
+        stroke: color,
+        'stroke-opacity': '0.35',
+        'stroke-width': '1',
+      })
+    );
 
     const label = createSvgEl('text', {
-      x: 24,
-      y: labelY,
+      x: 56,
+      y: rowY + CARD_H / 2 + 4,
+      'text-anchor': 'middle',
+      fill: color,
+      'fill-opacity': '0.92',
       class: 'gen-band-label',
     });
     label.textContent = `Gen ${gen}`;
@@ -649,6 +711,9 @@ function initControls() {
   const zoomInBtn = document.querySelector('[data-zoom-in]');
   const zoomOutBtn = document.querySelector('[data-zoom-out]');
   const resetBtn = document.querySelector('[data-zoom-reset]');
+  const fullscreenBtn = document.querySelector('[data-tree-fullscreen]');
+  const fullscreenLabel = document.querySelector('[data-fullscreen-label]');
+  const workspaceEl = document.querySelector('.tree-workspace');
 
   const zoomCenter = (factor) => {
     const rect = stageEl.getBoundingClientRect();
@@ -659,10 +724,38 @@ function initControls() {
   zoomOutBtn?.addEventListener('click', () => zoomCenter(1 / 1.2));
   resetBtn?.addEventListener('click', fitTreeToViewport);
 
-  window.addEventListener('resize', () => {
-    // Keep tree readable on orientation/window change without jarring jumps
-    applyTransform();
+  const setFullscreen = (active) => {
+    if (!workspaceEl || !fullscreenBtn) return;
+    workspaceEl.classList.toggle('is-fullscreen', active);
+    document.body.classList.toggle('is-tree-fullscreen', active);
+    fullscreenBtn.setAttribute('aria-pressed', String(active));
+    if (fullscreenLabel) fullscreenLabel.textContent = active ? 'Exit' : 'Expand';
+    window.requestAnimationFrame(() => fitTreeToViewport());
+  };
+
+  fullscreenBtn?.addEventListener('click', () => {
+    const next = !workspaceEl?.classList.contains('is-fullscreen');
+    setFullscreen(next);
   });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && workspaceEl?.classList.contains('is-fullscreen')) {
+      const drawer = document.querySelector('[data-profile-drawer]');
+      if (drawer?.classList.contains('is-open')) return;
+      setFullscreen(false);
+    }
+  });
+
+  let resizeTimer = null;
+  const handleViewportResize = () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      fitTreeToViewport();
+    }, 140);
+  };
+
+  window.addEventListener('resize', handleViewportResize);
+  window.addEventListener('orientationchange', handleViewportResize);
 }
 
 function initPanAndZoom() {
@@ -674,7 +767,6 @@ function initPanAndZoom() {
     if (event.button !== 0 && event.pointerType === 'mouse') return;
 
     activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    stageEl.setPointerCapture(event.pointerId);
     stageEl.dataset.wasDragging = 'false';
 
     if (activePointers.size === 1) {
@@ -683,11 +775,16 @@ function initPanAndZoom() {
         y: event.clientY,
         tx: state.transform.x,
         ty: state.transform.y,
+        captured: false,
       };
-      stageEl.classList.add('is-panning');
     } else if (activePointers.size === 2) {
       dragStart = null;
       lastPinchDist = getPinchDistance(activePointers);
+      try {
+        stageEl.setPointerCapture(event.pointerId);
+      } catch {
+        // Ignore if pointer cannot be captured
+      }
     }
   });
 
@@ -695,16 +792,27 @@ function initPanAndZoom() {
     if (!activePointers.has(event.pointerId)) return;
     activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
-    // Single-pointer drag / pan
+    // Single-pointer drag / pan (only capture pointer once user actually drags > 5px)
     if (activePointers.size === 1 && dragStart) {
       const dx = event.clientX - dragStart.x;
       const dy = event.clientY - dragStart.y;
       if (Math.hypot(dx, dy) > 5) {
         stageEl.dataset.wasDragging = 'true';
+        if (!dragStart.captured) {
+          dragStart.captured = true;
+          stageEl.classList.add('is-panning');
+          try {
+            stageEl.setPointerCapture(event.pointerId);
+          } catch {
+            // Ignore if pointer cannot be captured
+          }
+        }
       }
-      state.transform.x = dragStart.tx + dx;
-      state.transform.y = dragStart.ty + dy;
-      applyTransform();
+      if (stageEl.dataset.wasDragging === 'true') {
+        state.transform.x = dragStart.tx + dx;
+        state.transform.y = dragStart.ty + dy;
+        applyTransform();
+      }
     }
 
     // Two-finger pinch-to-zoom on mobile touchscreens
@@ -739,8 +847,8 @@ function initPanAndZoom() {
     }
   };
 
-  stageEl.addEventListener('pointerup', endPointer);
-  stageEl.addEventListener('pointercancel', endPointer);
+  window.addEventListener('pointerup', endPointer);
+  window.addEventListener('pointercancel', endPointer);
 
   // Mouse wheel zoom
   stageEl.addEventListener(
@@ -870,11 +978,39 @@ function initProfileDrawer() {
   drawerCloseEl?.addEventListener('click', closeProfile);
   drawerBackdropEl?.addEventListener('click', closeProfile);
 
+  const lightbox = document.querySelector('[data-avatar-lightbox]');
+  const lightboxClose = document.querySelector('[data-avatar-lightbox-close]');
+  lightboxClose?.addEventListener('click', closeAvatarLightbox);
+  lightbox?.addEventListener('click', (event) => {
+    if (event.target === lightbox) closeAvatarLightbox();
+  });
+
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && drawerEl?.classList.contains('is-open')) {
+    if (event.key !== 'Escape') return;
+    if (lightbox && !lightbox.hidden) {
+      closeAvatarLightbox();
+      return;
+    }
+    if (drawerEl?.classList.contains('is-open')) {
       closeProfile();
     }
   });
+}
+
+function openAvatarLightbox(src, caption) {
+  const lightbox = document.querySelector('[data-avatar-lightbox]');
+  const img = document.querySelector('[data-avatar-lightbox-img]');
+  const cap = document.querySelector('[data-avatar-lightbox-caption]');
+  if (!lightbox || !img) return;
+  img.src = src;
+  img.alt = caption || 'Member photo';
+  if (cap) cap.textContent = caption || '';
+  lightbox.hidden = false;
+}
+
+function closeAvatarLightbox() {
+  const lightbox = document.querySelector('[data-avatar-lightbox]');
+  if (lightbox) lightbox.hidden = true;
 }
 
 function setSelectedNode(memberId) {
@@ -901,15 +1037,26 @@ function openProfile(memberId) {
   const hero = document.createElement('div');
   hero.className = 'profile-hero';
 
+  const avatarSrc = resolveAssetUrl(member.profilePicture || state.defaultAvatar);
+  const fullName = getFullName(member, { includeMiddle: true });
+
+  const avatarBtn = document.createElement('button');
+  avatarBtn.type = 'button';
+  avatarBtn.className = 'profile-avatar-btn';
+  avatarBtn.setAttribute('aria-label', `Expand photo of ${fullName}`);
+  avatarBtn.title = 'Click to expand photo';
+  avatarBtn.addEventListener('click', () => openAvatarLightbox(avatarSrc, fullName));
+
   const avatar = document.createElement('img');
   avatar.className = 'profile-avatar';
-  avatar.src = resolveAssetUrl(member.profilePicture || state.defaultAvatar);
-  avatar.alt = getFullName(member);
+  avatar.src = avatarSrc;
+  avatar.alt = fullName;
+  avatarBtn.appendChild(avatar);
 
   const headingWrap = document.createElement('div');
   const nameEl = document.createElement('h2');
   nameEl.className = 'profile-name';
-  nameEl.textContent = getFullName(member, { includeMiddle: true });
+  nameEl.textContent = fullName;
   headingWrap.appendChild(nameEl);
 
   if (member.nickname) {
@@ -935,7 +1082,7 @@ function openProfile(memberId) {
   }
 
   headingWrap.appendChild(badges);
-  hero.append(avatar, headingWrap);
+  hero.append(avatarBtn, headingWrap);
   drawerBodyEl.appendChild(hero);
 
   // Key metadata grid

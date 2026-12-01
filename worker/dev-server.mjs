@@ -140,6 +140,6 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '127.0.0.1', () => {
+server.listen(PORT, () => {
   console.log(`Family Tree local auth backend running at http://localhost:${PORT}`);
 });

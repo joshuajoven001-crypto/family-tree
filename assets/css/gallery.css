@@ -2,6 +2,49 @@
    Family Photo Gallery & Image Preview Lightbox Styles
    ========================================================================== */
 
+.gallery-banner {
+  padding-block: var(--space-4);
+}
+
+.gallery-banner .breadcrumb {
+  margin-bottom: 4px;
+  font-size: 0.7rem;
+}
+
+.gallery-banner .section-title {
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  line-height: 1.2;
+  margin-bottom: 2px;
+}
+
+.gallery-banner .section-subtitle {
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+.gallery-section {
+  padding-block: var(--space-5) var(--space-10);
+}
+
+@media (max-width: 768px) {
+  .gallery-banner {
+    padding-block: var(--space-3);
+  }
+
+  .gallery-banner .section-title {
+    font-size: 1.2rem;
+  }
+
+  .gallery-banner .section-subtitle {
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+
+  .gallery-section {
+    padding-block: var(--space-3) var(--space-8);
+  }
+}
+
 .gallery-toolbar {
   display: flex;
   flex-wrap: wrap;

@@ -5,11 +5,11 @@
      passwords or auth tokens in localStorage.
    - Supports two roles:
        * 'admin'  -> System Administrator (./admin.html)
-       * 'member' -> Family Member        (./member-dashboard.html)
+       * 'member' -> Family Member        (./my-account.html)
    - Manages session expiration checks and automatic redirect on expiry.
    ========================================================================== */
 
-import { API_ORIGIN } from './config.js';
+import { API_ORIGIN, IS_LOCAL_DEV } from './config.js';
 
 export const ROLES = Object.freeze({
   ADMIN: 'admin',
@@ -41,7 +41,7 @@ export const ROLE_LABELS = Object.freeze({
 
 export const DASHBOARD_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: './admin.html',
-  [ROLES.MEMBER]: './member-dashboard.html',
+  [ROLES.MEMBER]: './my-account.html',
 });
 
 /**
@@ -83,7 +83,7 @@ export function resolvePageUrl(pageFilename) {
  */
 export function getDashboardUrlForRole(role) {
   if (role === ROLES.ADMIN) return resolvePageUrl('admin.html');
-  if (role === ROLES.MEMBER) return resolvePageUrl('member-dashboard.html');
+  if (role === ROLES.MEMBER) return resolvePageUrl('my-account.html');
   return resolvePageUrl('login.html');
 }
 
@@ -105,10 +105,10 @@ async function authFetch(endpoint, options = {}) {
       ...options,
     });
   } catch {
-    throw new AuthApiError(
-      'NETWORK_ERROR',
-      'Unable to reach the authentication server. Check your network or backend configuration.'
-    );
+    const detail = IS_LOCAL_DEV
+      ? `Unable to reach the local authentication server at ${API_ORIGIN}. Start it with "node worker/dev-server.mjs".`
+      : 'Unable to reach the authentication server. Check your network or backend configuration.';
+    throw new AuthApiError('NETWORK_ERROR', detail);
   }
 
   const contentType = response.headers.get('content-type') || '';

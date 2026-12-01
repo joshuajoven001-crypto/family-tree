@@ -128,13 +128,46 @@ async function routeRequest(request, env, url) {
     if (action === 'status' && method === 'PATCH') return handleAdminToggleStatus(request, env, userId);
     if (action === 'reset-password' && method === 'POST') return handleAdminResetPassword(request, env, userId);
   }
+  if (pathname === '/api/admin/photo-categories' && method === 'POST') {
+    return handleAdminAddPhotoCategory(request, env);
+  }
+  const catItemMatch = pathname.match(/^\/api\/admin\/photo-categories\/([^/]+)$/);
+  if (catItemMatch && method === 'PATCH') {
+    return handleAdminRenamePhotoCategory(request, env, decodeURIComponent(catItemMatch[1]));
+  }
+  if (catItemMatch && method === 'DELETE') {
+    return handleAdminDeletePhotoCategory(request, env, decodeURIComponent(catItemMatch[1]));
+  }
 
   // --- Approved Family Member Endpoints ---
   if (pathname === '/api/member/profile' && method === 'PATCH') {
     return handleMemberUpdateOwnProfile(request, env);
   }
+  if (pathname === '/api/member/members' && method === 'GET') {
+    return handleMemberListOwnFamily(request, env);
+  }
+  if (pathname === '/api/member/members' && method === 'POST') {
+    return handleMemberCreateFamilyMember(request, env);
+  }
+  const memberEditMatch = pathname.match(/^\/api\/member\/members\/([^/]+)$/);
+  if (memberEditMatch && method === 'PATCH') {
+    return handleMemberUpdateFamilyMember(request, env, decodeURIComponent(memberEditMatch[1]));
+  }
+  if (memberEditMatch && method === 'DELETE') {
+    return handleMemberDeleteFamilyMember(request, env, decodeURIComponent(memberEditMatch[1]));
+  }
   if (pathname === '/api/member/photo-submissions' && method === 'POST') {
     return handleMemberSubmitPhoto(request, env);
+  }
+  if (pathname === '/api/member/photos' && method === 'GET') {
+    return handleMemberListOwnPhotos(request, env);
+  }
+  const photoEditMatch = pathname.match(/^\/api\/member\/photos\/([^/]+)$/);
+  if (photoEditMatch && method === 'PATCH') {
+    return handleMemberUpdatePhoto(request, env, decodeURIComponent(photoEditMatch[1]));
+  }
+  if (photoEditMatch && method === 'DELETE') {
+    return handleMemberDeletePhoto(request, env, decodeURIComponent(photoEditMatch[1]));
   }
   if (pathname === '/api/member/correction-requests' && method === 'POST') {
     return handleMemberCorrectionRequest(request, env);
@@ -707,6 +740,458 @@ async function handleMemberUpdateOwnProfile(request, env) {
   return jsonResponse({ message: 'Your personal information has been saved.' });
 }
 
+function getMemberRelationTag(user, member, relationships) {
+  if (!user || !member) return '';
+  const selfId = user.linked_member_id || null;
+  if (selfId && member.id === selfId) return 'You';
+  if (selfId) {
+    if (member.fatherId === selfId || member.motherId === selfId) return 'Child';
+    const isSpouse = relationships.some(
+      (r) =>
+        (r.partner1Id === selfId && r.partner2Id === member.id) ||
+        (r.partner2Id === selfId && r.partner1Id === member.id)
+    );
+    if (isSpouse) return 'Spouse / Partner';
+  }
+  if (member.createdByUserId && member.createdByUserId === user.id) return 'Added by You';
+  return '';
+}
+
+function canMemberEditRecord(user, member, relationships) {
+  if (!user || !member) return false;
+  if (user.role === 'admin') return true;
+  if (user.linked_member_id && member.id === user.linked_member_id) return true;
+  if (member.createdByUserId && member.createdByUserId === user.id) return true;
+  if (user.linked_member_id) {
+    const selfId = user.linked_member_id;
+    if (member.fatherId === selfId || member.motherId === selfId) return true;
+    const isSpouse = relationships.some(
+      (r) =>
+        (r.partner1Id === selfId && r.partner2Id === member.id) ||
+        (r.partner2Id === selfId && r.partner1Id === member.id)
+    );
+    if (isSpouse) return true;
+  }
+  return false;
+}
+
+function nextMemberId(members) {
+  let maxNum = 0;
+  for (const m of members) {
+    const match = String(m.id || '').match(/^mem-(\d+)$/);
+    if (match) {
+      const n = Number(match[1]);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  return `mem-${String(maxNum + 1).padStart(3, '0')}`;
+}
+
+function nextRelationshipId(relationships) {
+  let maxNum = 0;
+  for (const r of relationships) {
+    const match = String(r.id || '').match(/^rel-(\d+)$/);
+    if (match) {
+      const n = Number(match[1]);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  return `rel-${String(maxNum + 1).padStart(3, '0')}`;
+}
+
+function isValidAvatarDataUrl(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return false;
+  if (dataUrl.length > 3 * 1024 * 1024) return false;
+  return /^data:image\/(jpeg|png|webp|svg\+xml);base64,/i.test(dataUrl);
+}
+
+function normalizeName(str) {
+  return String(str || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+async function resolveOrAutoLinkMemberId(env, user, members) {
+  if (user.linked_member_id) return user.linked_member_id;
+  const targetName = normalizeName(user.full_name);
+  if (!targetName) return null;
+
+  const match = members.find((m) => {
+    const full = normalizeName([m.firstName, m.middleName, m.lastName].filter(Boolean).join(' '));
+    const shortName = normalizeName([m.firstName, m.lastName].filter(Boolean).join(' '));
+    return full === targetName || shortName === targetName;
+  });
+  if (!match) return null;
+
+  const claimed = await env.DB.prepare(
+    'SELECT id FROM users WHERE linked_member_id = ? AND id != ? LIMIT 1'
+  )
+    .bind(match.id, user.id)
+    .first();
+  if (claimed) return null;
+
+  await env.DB.prepare('UPDATE users SET linked_member_id = ?, updated_at = ? WHERE id = ?')
+    .bind(match.id, new Date().toISOString(), user.id)
+    .run();
+  user.linked_member_id = match.id;
+  return match.id;
+}
+
+async function handleMemberListOwnFamily(request, env) {
+  const auth = await requireApprovedSession(request, env);
+  if (auth.error) return auth.error;
+
+  const [{ data: membersDoc }, { data: relDoc }] = await Promise.all([
+    fetchGitHubJson(env, 'database/members.json'),
+    fetchGitHubJson(env, 'database/relationships.json'),
+  ]);
+
+  const members = Array.isArray(membersDoc.members) ? membersDoc.members : [];
+  const relationships = Array.isArray(relDoc.relationships) ? relDoc.relationships : [];
+  const linkedMemberId = await resolveOrAutoLinkMemberId(env, auth.user, members);
+
+  const editableMembers = members
+    .filter((m) => canMemberEditRecord(auth.user, m, relationships))
+    .map((m) => ({
+      ...m,
+      relationTag:
+        getMemberRelationTag(auth.user, m, relationships) ||
+        (auth.user.role === 'admin' ? 'Admin' : 'Family'),
+    }));
+
+  return jsonResponse({
+    linkedMemberId,
+    members: editableMembers,
+  });
+}
+
+async function handleMemberCreateFamilyMember(request, env) {
+  const auth = await requireApprovedSession(request, env);
+  if (auth.error) return auth.error;
+
+  const body = await readJson(request);
+  const firstName = String(body.firstName || '').trim();
+  const middleName = String(body.middleName || '').trim();
+  const lastName = String(body.lastName || '').trim();
+  const nickname = String(body.nickname || '').trim();
+  const birthDate = String(body.birthDate || '').trim();
+  const gender = ['Female', 'Male', 'Other'].includes(body.gender) ? body.gender : 'Female';
+  const status = body.status === 'Deceased' ? 'Deceased' : 'Living';
+  const deathDate = status === 'Deceased' && body.deathDate ? String(body.deathDate).trim() : null;
+  const biography = String(body.biography || '').trim();
+  const relationshipToSelf = String(body.relationshipToSelf || 'other').trim().toLowerCase();
+
+  if (!firstName || !lastName) {
+    return jsonResponse({ message: 'First name and last name are required.' }, 400);
+  }
+  if (birthDate && deathDate && deathDate < birthDate) {
+    return jsonResponse({ message: 'Date of passing cannot be earlier than birth date.' }, 400);
+  }
+  if (body.avatarDataUrl && !isValidAvatarDataUrl(body.avatarDataUrl)) {
+    return jsonResponse({ message: 'Invalid profile picture format or size (max 2 MB).' }, 400);
+  }
+
+  const { data: membersDoc, sha: membersSha } = await fetchGitHubJson(env, 'database/members.json');
+  const members = Array.isArray(membersDoc.members) ? [...membersDoc.members] : [];
+
+  const newId = nextMemberId(members);
+  const now = new Date().toISOString();
+  const today = now.slice(0, 10);
+
+  let profilePicture = 'assets/images/avatar-placeholder.svg';
+  if (body.avatarDataUrl) {
+    const imgPath = `assets/images/members/${newId}-avatar.png`;
+    const uploaded = await commitGitHubImage(
+      env,
+      imgPath,
+      body.avatarDataUrl,
+      `Add profile picture for ${newId} (by @${auth.user.username})`
+    );
+    profilePicture = uploaded.path;
+  }
+
+  let fatherId = null;
+  let motherId = null;
+  const selfMember = auth.user.linked_member_id
+    ? members.find((m) => m.id === auth.user.linked_member_id)
+    : null;
+
+  if (relationshipToSelf === 'child' && selfMember) {
+    if (selfMember.gender === 'Female') {
+      motherId = selfMember.id;
+    } else {
+      fatherId = selfMember.id;
+    }
+  }
+
+  const newRecord = {
+    id: newId,
+    firstName,
+    middleName,
+    lastName,
+    nickname,
+    birthDate,
+    deathDate,
+    gender,
+    status,
+    profilePicture,
+    fatherId,
+    motherId,
+    biography,
+    createdByUserId: auth.user.id,
+  };
+
+  members.push(newRecord);
+
+  // If adding a parent and user has a linked profile missing that parent slot, link it automatically
+  if (relationshipToSelf === 'parent' && selfMember) {
+    const selfIdx = members.findIndex((m) => m.id === selfMember.id);
+    if (selfIdx >= 0) {
+      if (gender === 'Female' && !members[selfIdx].motherId) {
+        members[selfIdx].motherId = newId;
+      } else if (gender !== 'Female' && !members[selfIdx].fatherId) {
+        members[selfIdx].fatherId = newId;
+      }
+    }
+  }
+
+  membersDoc.updatedAt = today;
+  membersDoc.members = members;
+  await commitGitHubJson(
+    env,
+    'database/members.json',
+    membersDoc,
+    `Member @${auth.user.username} added ${firstName} ${lastName} (${newId})`,
+    membersSha
+  );
+
+  // If creating own profile and account isn't linked yet, link it in D1
+  let linkedMemberId = auth.user.linked_member_id || null;
+  if (relationshipToSelf === 'self' && !linkedMemberId) {
+    await env.DB.prepare('UPDATE users SET linked_member_id = ?, updated_at = ? WHERE id = ?')
+      .bind(newId, now, auth.user.id)
+      .run();
+    linkedMemberId = newId;
+  }
+
+  // If adding a spouse/partner and user has a linked profile, create the relationship record
+  if (relationshipToSelf === 'spouse' && linkedMemberId && linkedMemberId !== newId) {
+    const { data: relDoc, sha: relSha } = await fetchGitHubJson(env, 'database/relationships.json');
+    const relationships = Array.isArray(relDoc.relationships) ? [...relDoc.relationships] : [];
+    const exists = relationships.some(
+      (r) =>
+        (r.partner1Id === linkedMemberId && r.partner2Id === newId) ||
+        (r.partner2Id === linkedMemberId && r.partner1Id === newId)
+    );
+    if (!exists) {
+      relationships.push({
+        id: nextRelationshipId(relationships),
+        type: 'marriage',
+        partner1Id: linkedMemberId,
+        partner2Id: newId,
+        startDate: '',
+        endDate: null,
+        status: 'active',
+        location: '',
+        notes: '',
+      });
+      relDoc.updatedAt = today;
+      relDoc.relationships = relationships;
+      await commitGitHubJson(
+        env,
+        'database/relationships.json',
+        relDoc,
+        `Member @${auth.user.username} linked spouse ${firstName} ${lastName}`,
+        relSha
+      );
+    }
+  }
+
+  return jsonResponse(
+    {
+      member: newRecord,
+      linkedMemberId,
+      message:
+        relationshipToSelf === 'self'
+          ? 'Your family profile has been created and linked to your account!'
+          : `${firstName} ${lastName} has been added to your family.`,
+    },
+    201
+  );
+}
+
+async function handleMemberUpdateFamilyMember(request, env, memberId) {
+  const auth = await requireApprovedSession(request, env);
+  if (auth.error) return auth.error;
+
+  const [{ data: membersDoc, sha: membersSha }, { data: relDoc }] = await Promise.all([
+    fetchGitHubJson(env, 'database/members.json'),
+    fetchGitHubJson(env, 'database/relationships.json'),
+  ]);
+
+  const members = Array.isArray(membersDoc.members) ? [...membersDoc.members] : [];
+  const relationships = Array.isArray(relDoc.relationships) ? relDoc.relationships : [];
+  const idx = members.findIndex((m) => m.id === memberId);
+
+  if (idx < 0) {
+    return jsonResponse({ message: 'Family member not found.' }, 404);
+  }
+
+  const target = members[idx];
+  if (!canMemberEditRecord(auth.user, target, relationships)) {
+    return jsonResponse(
+      { message: 'Forbidden: you can only edit your own profile and your own family members.' },
+      403
+    );
+  }
+
+  const body = await readJson(request);
+  const firstName =
+    typeof body.firstName === 'string' ? body.firstName.trim() : target.firstName;
+  const lastName =
+    typeof body.lastName === 'string' ? body.lastName.trim() : target.lastName;
+  const middleName =
+    typeof body.middleName === 'string' ? body.middleName.trim() : target.middleName || '';
+  const nickname =
+    typeof body.nickname === 'string' ? body.nickname.trim() : target.nickname || '';
+  const birthDate =
+    typeof body.birthDate === 'string' ? body.birthDate.trim() : target.birthDate || '';
+  const gender = ['Female', 'Male', 'Other'].includes(body.gender) ? body.gender : target.gender;
+  const status = body.status === 'Deceased' ? 'Deceased' : body.status === 'Living' ? 'Living' : target.status;
+  const deathDate =
+    status === 'Deceased'
+      ? typeof body.deathDate === 'string'
+        ? body.deathDate.trim() || null
+        : target.deathDate || null
+      : null;
+  const biography =
+    typeof body.biography === 'string' ? body.biography.trim() : target.biography || '';
+
+  if (!firstName || !lastName) {
+    return jsonResponse({ message: 'First name and last name are required.' }, 400);
+  }
+  if (birthDate && deathDate && deathDate < birthDate) {
+    return jsonResponse({ message: 'Date of passing cannot be earlier than birth date.' }, 400);
+  }
+  if (body.avatarDataUrl && !isValidAvatarDataUrl(body.avatarDataUrl)) {
+    return jsonResponse({ message: 'Invalid profile picture format or size (max 2 MB).' }, 400);
+  }
+
+  let profilePicture = target.profilePicture || 'assets/images/avatar-placeholder.svg';
+  if (body.avatarDataUrl) {
+    const imgPath = `assets/images/members/${memberId}-avatar.png`;
+    const uploaded = await commitGitHubImage(
+      env,
+      imgPath,
+      body.avatarDataUrl,
+      `Update profile picture for ${memberId} (by @${auth.user.username})`
+    );
+    profilePicture = uploaded.path;
+  }
+
+  members[idx] = {
+    ...target,
+    firstName,
+    middleName,
+    lastName,
+    nickname,
+    birthDate,
+    deathDate,
+    gender,
+    status,
+    profilePicture,
+    biography,
+  };
+
+  membersDoc.updatedAt = new Date().toISOString().slice(0, 10);
+  membersDoc.members = members;
+  await commitGitHubJson(
+    env,
+    'database/members.json',
+    membersDoc,
+    `Member @${auth.user.username} updated ${firstName} ${lastName} (${memberId})`,
+    membersSha
+  );
+
+  return jsonResponse({
+    member: members[idx],
+    message: `${firstName} ${lastName} has been updated.`,
+  });
+}
+
+async function handleMemberDeleteFamilyMember(request, env, memberId) {
+  const auth = await requireApprovedSession(request, env);
+  if (auth.error) return auth.error;
+
+  const [{ data: membersDoc, sha: membersSha }, { data: relDoc, sha: relSha }] = await Promise.all([
+    fetchGitHubJson(env, 'database/members.json'),
+    fetchGitHubJson(env, 'database/relationships.json'),
+  ]);
+
+  const members = Array.isArray(membersDoc.members) ? [...membersDoc.members] : [];
+  const relationships = Array.isArray(relDoc.relationships) ? [...relDoc.relationships] : [];
+  await resolveOrAutoLinkMemberId(env, auth.user, members);
+
+  const idx = members.findIndex((m) => m.id === memberId);
+  if (idx < 0) {
+    return jsonResponse({ message: 'Family member not found.' }, 404);
+  }
+
+  const target = members[idx];
+  if (!canMemberEditRecord(auth.user, target, relationships)) {
+    return jsonResponse(
+      { message: 'Forbidden: you can only delete your own family members.' },
+      403
+    );
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const nextMembers = members
+    .filter((m) => m.id !== memberId)
+    .map((m) => ({
+      ...m,
+      fatherId: m.fatherId === memberId ? null : m.fatherId,
+      motherId: m.motherId === memberId ? null : m.motherId,
+    }));
+
+  membersDoc.updatedAt = today;
+  membersDoc.members = nextMembers;
+  await commitGitHubJson(
+    env,
+    'database/members.json',
+    membersDoc,
+    `Member @${auth.user.username} deleted ${target.firstName} ${target.lastName} (${memberId})`,
+    membersSha
+  );
+
+  const nextRelationships = relationships.filter(
+    (r) => r.partner1Id !== memberId && r.partner2Id !== memberId
+  );
+  if (nextRelationships.length !== relationships.length) {
+    relDoc.updatedAt = today;
+    relDoc.relationships = nextRelationships;
+    await commitGitHubJson(
+      env,
+      'database/relationships.json',
+      relDoc,
+      `Clean up relationships after deleting ${memberId}`,
+      relSha
+    );
+  }
+
+  if (auth.user.linked_member_id === memberId) {
+    await env.DB.prepare('UPDATE users SET linked_member_id = NULL, updated_at = ? WHERE id = ?')
+      .bind(new Date().toISOString(), auth.user.id)
+      .run();
+  }
+
+  return jsonResponse({
+    deletedId: memberId,
+    message: `${target.firstName} ${target.lastName} has been deleted.`,
+  });
+}
+
 async function handleMemberSubmitPhoto(request, env) {
   const auth = await requireApprovedSession(request, env);
   if (auth.error) return auth.error;
@@ -717,37 +1202,373 @@ async function handleMemberSubmitPhoto(request, env) {
     return jsonResponse({ message: 'Photo title and image file are required.' }, 400);
   }
 
-  const subId = `sub-${generateRandomToken(6)}`;
-  const imgPath = `assets/images/submissions/${subId}.jpg`;
+  const dataUrlStr = String(body.imageDataUrl);
+  const mimeMatch = dataUrlStr.match(/^data:image\/(jpeg|jpg|png|webp);base64,/i);
+  if (!mimeMatch || dataUrlStr.length > 7 * 1024 * 1024) {
+    return jsonResponse({ message: 'Upload a valid JPG, PNG, or WebP image (max 5 MB).' }, 400);
+  }
+  const ext = mimeMatch[1].toLowerCase() === 'jpeg' ? 'jpg' : mimeMatch[1].toLowerCase();
+
+  const { data: galleryDoc, sha: gallerySha } = await fetchGitHubJson(env, 'database/gallery.json');
+  const photos = Array.isArray(galleryDoc.photos) ? [...galleryDoc.photos] : [];
+
+  let maxNum = 0;
+  for (const p of photos) {
+    const m = String(p.id || '').match(/^photo-(\d+)$/);
+    if (m) {
+      const n = Number(m[1]);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  const photoId = `photo-${String(maxNum + 1).padStart(3, '0')}`;
+  const imgPath = `assets/images/gallery/${photoId}.${ext}`;
   const uploaded = await commitGitHubImage(
     env,
     imgPath,
-    body.imageDataUrl,
-    `Member photo submission: ${title} (by @${auth.user.username})`
+    dataUrlStr,
+    `Publish family photo: ${title} (by @${auth.user.username})`
+  );
+
+  const now = new Date().toISOString();
+  const today = now.slice(0, 10);
+  const photoDate = String(body.date || '').trim() || today;
+  const year = photoDate.slice(0, 4) || today.slice(0, 4);
+  const category = String(body.category || 'Reunions').trim() || 'Reunions';
+  const location = String(body.location || '').trim();
+  const caption = String(body.caption || '').trim();
+  const memberIds = Array.isArray(body.memberIds) ? body.memberIds.map(String) : [];
+
+  const newPhoto = {
+    id: photoId,
+    title,
+    date: photoDate,
+    year,
+    category,
+    location,
+    caption,
+    image: uploaded.path,
+    memberIds,
+    uploadedByUserId: auth.user.id,
+  };
+
+  photos.unshift(newPhoto);
+  galleryDoc.updatedAt = today;
+  galleryDoc.photos = photos;
+  await commitGitHubJson(
+    env,
+    'database/gallery.json',
+    galleryDoc,
+    `Add photo "${title}" to gallery (by @${auth.user.username})`,
+    gallerySha
   );
 
   await env.DB.prepare(
     `INSERT INTO photo_submissions (id, submitted_by, title, photo_date, category, location, caption, member_ids_json, image_path, status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?)`
   )
     .bind(
-      subId,
+      `sub-${generateRandomToken(6)}`,
       auth.user.id,
       title,
-      body.date || '',
-      body.category || 'Reunions',
-      String(body.location || '').trim(),
-      String(body.caption || '').trim(),
-      JSON.stringify(Array.isArray(body.memberIds) ? body.memberIds : []),
+      photoDate,
+      category,
+      location,
+      caption,
+      JSON.stringify(memberIds),
       uploaded.path,
-      new Date().toISOString()
+      now
     )
     .run();
 
   return jsonResponse(
-    { id: subId, message: 'Photograph submitted for System Administrator review.' },
+    {
+      id: photoId,
+      photo: newPhoto,
+      message: 'Photograph published to the Family Gallery!',
+    },
     201
   );
+}
+
+function canMemberManagePhoto(user, photo) {
+  if (!user || !photo) return false;
+  if (user.role === 'admin') return true;
+  return Boolean(photo.uploadedByUserId && photo.uploadedByUserId === user.id);
+}
+
+const DEFAULT_PHOTO_CATEGORIES = [
+  'Reunions',
+  'Milestones',
+  'Heritage',
+  'Everyday Moments',
+  'Adventures',
+];
+
+function getGalleryCategories(galleryDoc) {
+  const base =
+    Array.isArray(galleryDoc?.categories) && galleryDoc.categories.length > 0
+      ? galleryDoc.categories
+      : DEFAULT_PHOTO_CATEGORIES;
+  const fromPhotos = Array.isArray(galleryDoc?.photos)
+    ? galleryDoc.photos.map((p) => p.category).filter(Boolean)
+    : [];
+  const seen = new Set();
+  const out = [];
+  for (const raw of [...base, ...fromPhotos]) {
+    const clean = String(raw || '').trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(clean);
+    }
+  }
+  return out;
+}
+
+async function handleMemberListOwnPhotos(request, env) {
+  const auth = await requireApprovedSession(request, env);
+  if (auth.error) return auth.error;
+
+  const { data: galleryDoc } = await fetchGitHubJson(env, 'database/gallery.json');
+  const photos = Array.isArray(galleryDoc.photos) ? galleryDoc.photos : [];
+  const manageable = photos.filter((p) => canMemberManagePhoto(auth.user, p));
+  const categories = getGalleryCategories(galleryDoc);
+
+  return jsonResponse({ photos: manageable, categories });
+}
+
+async function handleAdminAddPhotoCategory(request, env) {
+  const auth = await requireAdminSession(request, env);
+  if (auth.error) return auth.error;
+
+  const body = await readJson(request);
+  const name = String(body.name || '').trim();
+  if (!name || name.length > 50) {
+    return jsonResponse({ message: 'Enter a valid category / memory name (1–50 characters).' }, 400);
+  }
+
+  const { data: galleryDoc, sha: gallerySha } = await fetchGitHubJson(env, 'database/gallery.json');
+  const categories = getGalleryCategories(galleryDoc);
+  if (categories.some((c) => c.toLowerCase() === name.toLowerCase())) {
+    return jsonResponse({ message: `Category "${name}" already exists.` }, 409);
+  }
+
+  const nextCategories = [...categories, name];
+  galleryDoc.categories = nextCategories;
+  galleryDoc.updatedAt = new Date().toISOString().slice(0, 10);
+  await commitGitHubJson(
+    env,
+    'database/gallery.json',
+    galleryDoc,
+    `Add gallery category "${name}" (by @${auth.user.username})`,
+    gallerySha
+  );
+
+  return jsonResponse(
+    { categories: nextCategories, message: `Added category "${name}".` },
+    201
+  );
+}
+
+async function handleAdminRenamePhotoCategory(request, env, oldName) {
+  const auth = await requireAdminSession(request, env);
+  if (auth.error) return auth.error;
+
+  const body = await readJson(request);
+  const newName = String(body.name || '').trim();
+  const oldKey = String(oldName || '').trim().toLowerCase();
+
+  if (!oldKey || !newName || newName.length > 50) {
+    return jsonResponse({ message: 'Enter a valid category / memory name (1–50 characters).' }, 400);
+  }
+
+  const { data: galleryDoc, sha: gallerySha } = await fetchGitHubJson(env, 'database/gallery.json');
+  const current = getGalleryCategories(galleryDoc);
+
+  if (
+    newName.toLowerCase() !== oldKey &&
+    current.some((c) => c.toLowerCase() === newName.toLowerCase())
+  ) {
+    return jsonResponse({ message: `Category "${newName}" already exists.` }, 409);
+  }
+
+  const nextCategories = current.map((c) => (c.toLowerCase() === oldKey ? newName : c));
+  const nextPhotos = (Array.isArray(galleryDoc.photos) ? galleryDoc.photos : []).map((p) =>
+    String(p.category || '').trim().toLowerCase() === oldKey ? { ...p, category: newName } : p
+  );
+
+  galleryDoc.categories = nextCategories;
+  galleryDoc.photos = nextPhotos;
+  galleryDoc.updatedAt = new Date().toISOString().slice(0, 10);
+  await commitGitHubJson(
+    env,
+    'database/gallery.json',
+    galleryDoc,
+    `Rename gallery category "${oldName}" to "${newName}" (by @${auth.user.username})`,
+    gallerySha
+  );
+
+  return jsonResponse({
+    categories: nextCategories,
+    photos: nextPhotos,
+    message: `Renamed category "${oldName}" to "${newName}".`,
+  });
+}
+
+async function handleAdminDeletePhotoCategory(request, env, categoryName) {
+  const auth = await requireAdminSession(request, env);
+  if (auth.error) return auth.error;
+
+  const target = String(categoryName || '').trim().toLowerCase();
+  if (!target) {
+    return jsonResponse({ message: 'Category name is required.' }, 400);
+  }
+
+  const { data: galleryDoc, sha: gallerySha } = await fetchGitHubJson(env, 'database/gallery.json');
+  const current =
+    Array.isArray(galleryDoc.categories) && galleryDoc.categories.length > 0
+      ? galleryDoc.categories
+      : [...DEFAULT_PHOTO_CATEGORIES];
+  const nextCategories = current.filter((c) => String(c).trim().toLowerCase() !== target);
+
+  galleryDoc.categories = nextCategories;
+  galleryDoc.updatedAt = new Date().toISOString().slice(0, 10);
+  await commitGitHubJson(
+    env,
+    'database/gallery.json',
+    galleryDoc,
+    `Remove gallery category "${categoryName}" (by @${auth.user.username})`,
+    gallerySha
+  );
+
+  return jsonResponse({
+    categories: nextCategories,
+    message: `Removed category "${categoryName}".`,
+  });
+}
+
+async function handleMemberUpdatePhoto(request, env, photoId) {
+  const auth = await requireApprovedSession(request, env);
+  if (auth.error) return auth.error;
+
+  const { data: galleryDoc, sha: gallerySha } = await fetchGitHubJson(env, 'database/gallery.json');
+  const photos = Array.isArray(galleryDoc.photos) ? [...galleryDoc.photos] : [];
+  const idx = photos.findIndex((p) => p.id === photoId);
+  if (idx < 0) {
+    return jsonResponse({ message: 'Photo not found.' }, 404);
+  }
+
+  const target = photos[idx];
+  if (!canMemberManagePhoto(auth.user, target)) {
+    return jsonResponse(
+      { message: 'Forbidden: you can only edit photos that you uploaded.' },
+      403
+    );
+  }
+
+  const body = await readJson(request);
+  const title = typeof body.title === 'string' ? body.title.trim() : target.title;
+  if (!title) {
+    return jsonResponse({ message: 'Photo title is required.' }, 400);
+  }
+
+  let imagePath = target.image;
+  if (body.imageDataUrl) {
+    const dataUrlStr = String(body.imageDataUrl);
+    const mimeMatch = dataUrlStr.match(/^data:image\/(jpeg|jpg|png|webp);base64,/i);
+    if (!mimeMatch || dataUrlStr.length > 7 * 1024 * 1024) {
+      return jsonResponse({ message: 'Upload a valid JPG, PNG, or WebP image (max 5 MB).' }, 400);
+    }
+    const ext = mimeMatch[1].toLowerCase() === 'jpeg' ? 'jpg' : mimeMatch[1].toLowerCase();
+    const uploaded = await commitGitHubImage(
+      env,
+      `assets/images/gallery/${photoId}.${ext}`,
+      dataUrlStr,
+      `Update family photo image: ${title} (by @${auth.user.username})`
+    );
+    imagePath = uploaded.path;
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const photoDate =
+    typeof body.date === 'string' ? body.date.trim() || target.date || today : target.date || today;
+  const year = photoDate.slice(0, 4) || target.year || today.slice(0, 4);
+  const category =
+    typeof body.category === 'string' && body.category.trim()
+      ? body.category.trim()
+      : target.category || 'Reunions';
+  const location =
+    typeof body.location === 'string' ? body.location.trim() : target.location || '';
+  const caption =
+    typeof body.caption === 'string' ? body.caption.trim() : target.caption || '';
+  const memberIds = Array.isArray(body.memberIds)
+    ? body.memberIds.map(String)
+    : Array.isArray(target.memberIds)
+      ? target.memberIds
+      : [];
+
+  photos[idx] = {
+    ...target,
+    title,
+    date: photoDate,
+    year,
+    category,
+    location,
+    caption,
+    image: imagePath,
+    memberIds,
+  };
+
+  galleryDoc.updatedAt = today;
+  galleryDoc.photos = photos;
+  await commitGitHubJson(
+    env,
+    'database/gallery.json',
+    galleryDoc,
+    `Update photo "${title}" (${photoId}) (by @${auth.user.username})`,
+    gallerySha
+  );
+
+  return jsonResponse({
+    photo: photos[idx],
+    message: `Photo "${title}" has been updated.`,
+  });
+}
+
+async function handleMemberDeletePhoto(request, env, photoId) {
+  const auth = await requireApprovedSession(request, env);
+  if (auth.error) return auth.error;
+
+  const { data: galleryDoc, sha: gallerySha } = await fetchGitHubJson(env, 'database/gallery.json');
+  const photos = Array.isArray(galleryDoc.photos) ? [...galleryDoc.photos] : [];
+  const idx = photos.findIndex((p) => p.id === photoId);
+  if (idx < 0) {
+    return jsonResponse({ message: 'Photo not found.' }, 404);
+  }
+
+  const target = photos[idx];
+  if (!canMemberManagePhoto(auth.user, target)) {
+    return jsonResponse(
+      { message: 'Forbidden: you can only delete photos that you uploaded.' },
+      403
+    );
+  }
+
+  galleryDoc.updatedAt = new Date().toISOString().slice(0, 10);
+  galleryDoc.photos = photos.filter((p) => p.id !== photoId);
+  await commitGitHubJson(
+    env,
+    'database/gallery.json',
+    galleryDoc,
+    `Delete photo "${target.title}" (${photoId}) (by @${auth.user.username})`,
+    gallerySha
+  );
+
+  return jsonResponse({
+    deletedId: photoId,
+    message: `Photo "${target.title}" has been deleted.`,
+  });
 }
 
 async function handleMemberCorrectionRequest(request, env) {
@@ -929,7 +1750,9 @@ function buildCorsHeaders(origin, env) {
     'Access-Control-Allow-Credentials': 'true',
     Vary: 'Origin',
   };
-  if (origin && allowed.includes(origin)) {
+  const isLocalOrigin =
+    env.LOCAL_DEV === 'true' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+  if (origin && (allowed.includes(origin) || isLocalOrigin)) {
     headers['Access-Control-Allow-Origin'] = origin;
   }
   return headers;

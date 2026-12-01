@@ -1,7 +1,29 @@
 {
   "schemaVersion": "1.0.0",
   "updatedAt": "2026-12-01",
+  "categories": [
+    "Reunions",
+    "Milestones",
+    "Heritage",
+    "Everyday Moments",
+    "Adventures",
+    "Reunions 2025"
+  ],
   "photos": [
+    {
+      "id": "photo-007",
+      "title": "OJT",
+      "date": "2025-02-27",
+      "year": "2025",
+      "category": "Everyday Moments",
+      "location": "Bolilao",
+      "caption": "OJT",
+      "image": "assets/images/gallery/photo-007.jpg",
+      "memberIds": [
+        "mem-001"
+      ],
+      "uploadedByUserId": "usr-71f42cf7918a299a"
+    },
     {
       "id": "photo-001",
       "title": "Alvarez Summer Reunion",
@@ -11,7 +33,14 @@
       "location": "Santa Barbara, California",
       "caption": "Three generations gathered under the oak trees for the annual Alvarez family reunion picnic.",
       "image": "assets/images/gallery/reunion-2024.svg",
-      "memberIds": ["mem-002", "mem-003", "mem-004", "mem-005", "mem-009", "mem-010"]
+      "memberIds": [
+        "mem-002",
+        "mem-003",
+        "mem-004",
+        "mem-005",
+        "mem-009",
+        "mem-010"
+      ]
     },
     {
       "id": "photo-002",
@@ -22,7 +51,10 @@
       "location": "Santa Barbara, California",
       "caption": "Celebrating fifty years of marriage, laughter, and family traditions with a candlelit garden dinner.",
       "image": "assets/images/gallery/anniversary-2016.svg",
-      "memberIds": ["mem-001", "mem-002"]
+      "memberIds": [
+        "mem-001",
+        "mem-002"
+      ]
     },
     {
       "id": "photo-003",
@@ -33,7 +65,11 @@
       "location": "Santa Barbara, California",
       "caption": "The cedar-framed home Arthur built by hand shortly after Daniel was born.",
       "image": "assets/images/gallery/homestead-1968.svg",
-      "memberIds": ["mem-001", "mem-002", "mem-003"]
+      "memberIds": [
+        "mem-001",
+        "mem-002",
+        "mem-003"
+      ]
     },
     {
       "id": "photo-004",
@@ -44,7 +80,12 @@
       "location": "San Diego, California",
       "caption": "Marcus's famous slow-roasted dinner paired with Lola Elena's handwritten dessert recipes.",
       "image": "assets/images/gallery/sunday-dinner-2023.svg",
-      "memberIds": ["mem-005", "mem-006", "mem-011", "mem-012"]
+      "memberIds": [
+        "mem-005",
+        "mem-006",
+        "mem-011",
+        "mem-012"
+      ]
     },
     {
       "id": "photo-005",
@@ -55,7 +96,13 @@
       "location": "Big Sur, California",
       "caption": "Early morning hike along the cypress cliffs captured on Gabriel's film camera.",
       "image": "assets/images/gallery/coastal-hike-2022.svg",
-      "memberIds": ["mem-007", "mem-008", "mem-009", "mem-010", "mem-011"]
+      "memberIds": [
+        "mem-007",
+        "mem-008",
+        "mem-009",
+        "mem-010",
+        "mem-011"
+      ]
     },
     {
       "id": "photo-006",
@@ -66,7 +113,11 @@
       "location": "Monterey, California",
       "caption": "Daniel on acoustic guitar and Chloe accompanying on piano by the fireplace on Christmas Eve.",
       "image": "assets/images/gallery/winter-music-2025.svg",
-      "memberIds": ["mem-003", "mem-004", "mem-012"]
+      "memberIds": [
+        "mem-003",
+        "mem-004",
+        "mem-012"
+      ]
     }
   ]
 }

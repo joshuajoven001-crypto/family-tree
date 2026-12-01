@@ -5,46 +5,13 @@
     {
       "id": "rel-001",
       "type": "marriage",
-      "partner1Id": "mem-001",
-      "partner2Id": "mem-002",
-      "startDate": "1966-06-18",
-      "endDate": "2021-11-03",
-      "status": "widowed",
-      "location": "Santa Barbara, California",
-      "notes": "Married for 55 years; founders of the Alvarez family archive."
-    },
-    {
-      "id": "rel-002",
-      "type": "marriage",
       "partner1Id": "mem-003",
-      "partner2Id": "mem-004",
-      "startDate": "1994-05-21",
+      "partner2Id": "mem-002",
+      "startDate": "",
       "endDate": null,
       "status": "active",
-      "location": "Monterey, California",
-      "notes": "Parents of Lucas and Maya."
-    },
-    {
-      "id": "rel-003",
-      "type": "marriage",
-      "partner1Id": "mem-005",
-      "partner2Id": "mem-006",
-      "startDate": "1998-10-10",
-      "endDate": null,
-      "status": "active",
-      "location": "San Diego, California",
-      "notes": "Parents of Noah and Chloe."
-    },
-    {
-      "id": "rel-004",
-      "type": "partnership",
-      "partner1Id": "mem-007",
-      "partner2Id": "mem-008",
-      "startDate": "2014-03-14",
-      "endDate": null,
-      "status": "active",
-      "location": "Portland, Oregon",
-      "notes": "Long-term domestic partnership and creative collaborators."
+      "location": "",
+      "notes": ""
     }
   ]
 }

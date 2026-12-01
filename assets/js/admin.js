@@ -96,6 +96,7 @@ async function initAdminDashboard() {
     initSearchableSelects();
     initMemberForm();
     initRelationshipForm();
+    initAdminPhotos();
     initSettingsForm();
     initUserManagement();
     initBackupAndRestorePanel();
@@ -104,6 +105,7 @@ async function initAdminDashboard() {
     if (state.authenticated) {
       loadCommitHistory();
       loadUserAccounts();
+      loadAdminPhotos();
     }
   } catch (error) {
     console.error('Admin initialization failed:', error);
@@ -563,13 +565,21 @@ function initMemberForm() {
     reader.readAsDataURL(file);
   });
 
+  const closeModalBtn = document.querySelector('[data-close-member-modal]');
+
   addNewBtn?.addEventListener('click', () => {
     resetMemberForm();
-    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    form.querySelector('[name="firstName"]').focus();
+    openFullscreenModal('[data-member-modal]');
+    form.querySelector('[name="firstName"]')?.focus();
   });
 
-  resetBtn?.addEventListener('click', resetMemberForm);
+  const handleCloseMemberModal = () => {
+    resetMemberForm();
+    closeFullscreenModal('[data-member-modal]');
+  };
+
+  resetBtn?.addEventListener('click', handleCloseMemberModal);
+  closeModalBtn?.addEventListener('click', handleCloseMemberModal);
 
   searchInput?.addEventListener('input', (event) => {
     state.memberSearch = event.target.value.trim().toLowerCase();
@@ -601,10 +611,6 @@ function initMemberForm() {
     }
     if (!lastName) {
       setFieldError(form, 'lastName', 'Last name is required.');
-      valid = false;
-    }
-    if (!birthDate) {
-      setFieldError(form, 'birthDate', 'Birth date is required.');
       valid = false;
     }
     if (deathDate && birthDate && deathDate < birthDate) {
@@ -758,6 +764,7 @@ function initMemberForm() {
       updateConnectionStatusUI();
       renderAll();
       resetMemberForm();
+      closeFullscreenModal('[data-member-modal]');
       showToast(
         `GitHub confirmed: ${existing ? 'updated' : 'added'} ${getFullName(record)}.`,
         'success'
@@ -844,7 +851,8 @@ function editMember(memberId) {
 
   document.querySelector('[data-member-form-title]').textContent = `Edit Member: ${getFullName(member)}`;
   document.querySelector('[data-member-submit-label]').textContent = 'Save Changes to GitHub';
-  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  openFullscreenModal('[data-member-modal]');
+  form.querySelector('[name="firstName"]')?.focus();
 }
 
 function resetMemberForm() {
@@ -997,8 +1005,22 @@ function initRelationshipForm() {
   const form = document.querySelector('[data-rel-form]');
   const cancelBtn = form.querySelector('[data-rel-cancel]');
   const submitBtn = form.querySelector('[data-rel-submit-label]');
+  const addRelBtn = document.querySelector('[data-open-add-rel]');
+  const closeModalBtn = document.querySelector('[data-close-rel-modal]');
 
-  cancelBtn?.addEventListener('click', resetRelationshipForm);
+  addRelBtn?.addEventListener('click', () => {
+    resetRelationshipForm();
+    openFullscreenModal('[data-rel-modal]');
+    document.getElementById('ss-rel-p1')?.focus();
+  });
+
+  const handleCloseRelModal = () => {
+    resetRelationshipForm();
+    closeFullscreenModal('[data-rel-modal]');
+  };
+
+  cancelBtn?.addEventListener('click', handleCloseRelModal);
+  closeModalBtn?.addEventListener('click', handleCloseRelModal);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -1079,6 +1101,7 @@ function initRelationshipForm() {
       state.relationships = nextRelationships;
       renderAll();
       resetRelationshipForm();
+      closeFullscreenModal('[data-rel-modal]');
       showToast(
         `GitHub confirmed: ${idx >= 0 ? 'updated' : 'added'} relationship.`,
         'success'
@@ -1109,8 +1132,48 @@ function editRelationship(relId) {
 
   document.querySelector('[data-rel-form-title]').textContent = 'Edit Relationship';
   document.querySelector('[data-rel-submit-label]').textContent = 'Save Relationship to GitHub';
-  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  openFullscreenModal('[data-rel-modal]');
 }
+
+/* ==========================================================================
+   Full-Screen Modal Helpers
+   ========================================================================== */
+
+function openFullscreenModal(selector) {
+  const modal = document.querySelector(selector);
+  if (!modal) return;
+  modal.hidden = false;
+  const body = modal.querySelector('.fullscreen-modal-body');
+  if (body) body.scrollTop = 0;
+  document.body.classList.add('is-modal-open');
+}
+
+function closeFullscreenModal(selector) {
+  const modal = document.querySelector(selector);
+  if (!modal) return;
+  modal.hidden = true;
+  const anyOpen = Array.from(document.querySelectorAll('.fullscreen-modal')).some((m) => !m.hidden);
+  document.body.classList.toggle('is-modal-open', anyOpen);
+}
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  const confirmBackdrop = document.querySelector('[data-confirm-backdrop]');
+  if (confirmBackdrop?.classList.contains('is-open')) return;
+
+  const memberModal = document.querySelector('[data-member-modal]');
+  if (memberModal && !memberModal.hidden) {
+    resetMemberForm();
+    closeFullscreenModal('[data-member-modal]');
+    return;
+  }
+
+  const relModal = document.querySelector('[data-rel-modal]');
+  if (relModal && !relModal.hidden) {
+    resetRelationshipForm();
+    closeFullscreenModal('[data-rel-modal]');
+  }
+});
 
 function resetRelationshipForm() {
   const form = document.querySelector('[data-rel-form]');
@@ -1169,6 +1232,270 @@ async function confirmDeleteRelationship(relId) {
     handleGitHubError(error);
   } finally {
     state.isSaving = false;
+  }
+}
+
+/* ==========================================================================
+   Admin Photo Gallery Management (Delete Any Family Member's Photos)
+   ========================================================================== */
+
+function initAdminPhotos() {
+  state.photos = [];
+  state.photoCategories = [];
+  state.editingPhotoCategory = null;
+  state.photoSearch = '';
+  const searchInput = document.querySelector('[data-admin-photo-search]');
+  searchInput?.addEventListener('input', (event) => {
+    state.photoSearch = event.target.value.trim().toLowerCase();
+    renderAdminPhotos();
+  });
+
+  const catForm = document.querySelector('[data-admin-category-form]');
+  const catSubmit = document.querySelector('[data-admin-category-submit]');
+  const catCancel = document.querySelector('[data-admin-category-cancel]');
+
+  const resetCategoryEdit = () => {
+    state.editingPhotoCategory = null;
+    catForm?.reset();
+    if (catSubmit) catSubmit.textContent = '+ Add Category';
+    if (catCancel) catCancel.hidden = true;
+    renderAdminPhotoCategories();
+  };
+
+  catCancel?.addEventListener('click', resetCategoryEdit);
+
+  catForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const name = catForm.categoryName.value.trim();
+    if (!name) {
+      showToast('Enter a category or memory name.', 'error');
+      return;
+    }
+
+    const editingOld = state.editingPhotoCategory;
+    const isEdit = Boolean(editingOld);
+    const url = isEdit
+      ? `${API_ORIGIN.replace(/\/+$/, '')}/api/admin/photo-categories/${encodeURIComponent(editingOld)}`
+      : `${API_ORIGIN.replace(/\/+$/, '')}/api/admin/photo-categories`;
+    const method = isEdit ? 'PATCH' : 'POST';
+
+    setButtonBusy(catSubmit, true, isEdit ? 'Saving…' : 'Adding…');
+    try {
+      const res = await fetch(url, {
+        method,
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Unable to save category.');
+
+      state.photoCategories = Array.isArray(data.categories) ? data.categories : state.photoCategories;
+      if (Array.isArray(data.photos)) {
+        state.photos = data.photos;
+        renderAdminPhotos();
+      }
+      resetCategoryEdit();
+      showToast(data.message || (isEdit ? `Updated "${name}".` : `Added "${name}".`), 'success');
+    } catch (error) {
+      showToast(error.message || 'Unable to save category.', 'error');
+    } finally {
+      setButtonBusy(catSubmit, false, state.editingPhotoCategory ? 'Save Category' : '+ Add Category');
+    }
+  });
+}
+
+async function loadAdminPhotos() {
+  const grid = document.querySelector('[data-admin-photos-grid]');
+  if (!grid) return;
+
+  try {
+    const res = await fetch(`${API_ORIGIN.replace(/\/+$/, '')}/api/member/photos`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      grid.innerHTML = `<p class="form-hint">${data.message || 'Unable to load gallery photos.'}</p>`;
+      return;
+    }
+    state.photos = Array.isArray(data.photos) ? data.photos : [];
+    state.photoCategories = Array.isArray(data.categories) ? data.categories : [];
+    renderAdminPhotoCategories();
+    renderAdminPhotos();
+  } catch {
+    grid.innerHTML = '<p class="form-hint">Unable to reach the server to load photos.</p>';
+  }
+}
+
+function renderAdminPhotoCategories() {
+  const listEl = document.querySelector('[data-admin-categories-list]');
+  if (!listEl) return;
+  listEl.replaceChildren();
+
+  (state.photoCategories || []).forEach((cat) => {
+    const chip = document.createElement('span');
+    const isEditing = state.editingPhotoCategory === cat;
+    chip.className = isEditing
+      ? 'member-chip member-chip--clickable is-editing'
+      : 'member-chip member-chip--clickable';
+    chip.title = 'Click to edit category';
+
+    const text = document.createElement('span');
+    text.textContent = cat;
+
+    chip.addEventListener('click', () => {
+      const catForm = document.querySelector('[data-admin-category-form]');
+      const catSubmit = document.querySelector('[data-admin-category-submit]');
+      const catCancel = document.querySelector('[data-admin-category-cancel]');
+      if (!catForm) return;
+      state.editingPhotoCategory = cat;
+      catForm.categoryName.value = cat;
+      if (catSubmit) catSubmit.textContent = 'Save Category';
+      if (catCancel) catCancel.hidden = false;
+      renderAdminPhotoCategories();
+      catForm.categoryName.focus();
+      catForm.categoryName.select();
+    });
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+    removeBtn.setAttribute('aria-label', `Remove category ${cat}`);
+    removeBtn.addEventListener('click', async (event) => {
+      event.stopPropagation();
+      const { confirmed } = await openConfirmDialog({
+        title: 'Delete Photo Category?',
+        message: `Remove "${cat}" from the Photo Categories & Memories list?`,
+        confirmLabel: 'Delete Category',
+        danger: true,
+        offerBackup: false,
+      });
+      if (!confirmed) return;
+
+      try {
+        const res = await fetch(
+          `${API_ORIGIN.replace(/\/+$/, '')}/api/admin/photo-categories/${encodeURIComponent(cat)}`,
+          {
+            method: 'DELETE',
+            credentials: 'include',
+            headers: { Accept: 'application/json' },
+          }
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || 'Unable to remove category.');
+        if (state.editingPhotoCategory === cat) {
+          state.editingPhotoCategory = null;
+          const catForm = document.querySelector('[data-admin-category-form]');
+          const catSubmit = document.querySelector('[data-admin-category-submit]');
+          const catCancel = document.querySelector('[data-admin-category-cancel]');
+          catForm?.reset();
+          if (catSubmit) catSubmit.textContent = '+ Add Category';
+          if (catCancel) catCancel.hidden = true;
+        }
+        state.photoCategories = Array.isArray(data.categories) ? data.categories : [];
+        renderAdminPhotoCategories();
+        showToast(data.message || `Removed "${cat}".`, 'success');
+      } catch (error) {
+        showToast(error.message || 'Unable to remove category.', 'error');
+      }
+    });
+    chip.append(text, removeBtn);
+    listEl.appendChild(chip);
+  });
+}
+
+function renderAdminPhotos() {
+  const grid = document.querySelector('[data-admin-photos-grid]');
+  if (!grid) return;
+  grid.replaceChildren();
+
+  const q = state.photoSearch || '';
+  const filtered = (state.photos || []).filter((p) => {
+    if (!q) return true;
+    const hay = `${p.title || ''} ${p.category || ''} ${p.location || ''} ${p.caption || ''}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  if (filtered.length === 0) {
+    const p = document.createElement('p');
+    p.className = 'form-hint';
+    p.textContent = q ? 'No photos match your filter.' : 'No photos in the Family Gallery yet.';
+    grid.appendChild(p);
+    return;
+  }
+
+  filtered.forEach((photo) => {
+    const card = document.createElement('article');
+    card.className = 'admin-photo-card';
+
+    const img = document.createElement('img');
+    img.className = 'admin-photo-thumb';
+    img.src = resolveAssetUrl(photo.image || 'assets/images/photo-placeholder.svg');
+    img.alt = photo.title || 'Family photo';
+
+    const body = document.createElement('div');
+    body.className = 'admin-photo-body';
+
+    const title = document.createElement('h3');
+    title.className = 'admin-photo-title';
+    title.textContent = photo.title || 'Untitled Photo';
+
+    const meta = document.createElement('p');
+    meta.className = 'admin-photo-meta';
+    meta.textContent = [photo.date, photo.location].filter(Boolean).join(' · ') || 'Family Gallery';
+
+    body.append(title, meta);
+
+    const footer = document.createElement('div');
+    footer.className = 'admin-photo-footer';
+
+    const cat = document.createElement('span');
+    cat.className = 'admin-photo-cat';
+    cat.textContent = photo.category || 'Reunions';
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'icon-action-btn icon-action-btn--danger';
+    delBtn.textContent = 'Delete';
+    delBtn.addEventListener('click', () => confirmAdminDeletePhoto(photo));
+
+    footer.append(cat, delBtn);
+    card.append(img, body, footer);
+    grid.appendChild(card);
+  });
+}
+
+async function confirmAdminDeletePhoto(photo) {
+  const { confirmed } = await openConfirmDialog({
+    title: 'Delete Family Photo?',
+    message: `Permanently delete "${photo.title || 'this photo'}" from the Family Gallery?`,
+    confirmLabel: 'Delete Photo',
+    danger: true,
+    offerBackup: false,
+  });
+  if (!confirmed) return;
+
+  try {
+    const res = await fetch(
+      `${API_ORIGIN.replace(/\/+$/, '')}/api/member/photos/${encodeURIComponent(photo.id)}`,
+      {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+      }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || 'Unable to delete photo.');
+    }
+    showToast(data.message || 'Photo deleted from gallery.', 'success');
+    await loadAdminPhotos();
+  } catch (error) {
+    showToast(error.message || 'Unable to delete photo.', 'error');
   }
 }
 
@@ -1265,6 +1592,20 @@ function initTabs() {
   document.querySelectorAll('[data-tab]').forEach((tabBtn) => {
     tabBtn.addEventListener('click', () => switchTab(tabBtn.dataset.tab));
   });
+
+  const mobileSettingsBtn = document.querySelector('[data-mobile-settings-btn]');
+  mobileSettingsBtn?.addEventListener('click', () => {
+    switchTab('settings');
+    const nav = document.querySelector('[data-site-nav]');
+    const navToggle = document.querySelector('[data-nav-toggle]');
+    nav?.classList.remove('is-open');
+    navToggle?.setAttribute('aria-expanded', 'false');
+  });
+
+  const initialTab = new URLSearchParams(window.location.search).get('tab');
+  if (initialTab && ['members', 'relationships', 'photos', 'settings', 'users', 'backup'].includes(initialTab)) {
+    switchTab(initialTab);
+  }
 }
 
 function switchTab(tabName) {
@@ -1277,6 +1618,15 @@ function switchTab(tabName) {
   document.querySelectorAll('[data-panel]').forEach((panel) => {
     panel.hidden = panel.dataset.panel !== tabName;
   });
+
+  const isSettingsGroup = tabName === 'settings' || tabName === 'users' || tabName === 'backup';
+  const tabsWrap = document.querySelector('[data-admin-tabs]');
+  if (tabsWrap) {
+    tabsWrap.dataset.mobileSection = isSettingsGroup ? 'settings' : 'archive';
+  }
+
+  const mobileSettingsBtn = document.querySelector('[data-mobile-settings-btn]');
+  mobileSettingsBtn?.classList.toggle('is-active', isSettingsGroup);
 }
 
 function renderAll() {
@@ -1310,6 +1660,8 @@ function renderMembersTable() {
     const tr = document.createElement('tr');
 
     const tdMember = document.createElement('td');
+    tdMember.className = 'admin-cell-primary';
+    tdMember.dataset.label = 'Member';
     const cell = document.createElement('div');
     cell.className = 'member-cell';
 
@@ -1331,9 +1683,11 @@ function renderMembersTable() {
     tdMember.appendChild(cell);
 
     const tdBirth = document.createElement('td');
+    tdBirth.dataset.label = 'Birth Date';
     tdBirth.textContent = member.birthDate || '—';
 
     const tdParents = document.createElement('td');
+    tdParents.dataset.label = 'Parents';
     const father = findMember(member.fatherId);
     const mother = findMember(member.motherId);
     const parentNames = [father && getFullName(father), mother && getFullName(mother)].filter(
@@ -1342,9 +1696,12 @@ function renderMembersTable() {
     tdParents.textContent = parentNames.length ? parentNames.join(' & ') : '—';
 
     const tdStatus = document.createElement('td');
+    tdStatus.dataset.label = 'Status';
     tdStatus.textContent = member.status || 'Living';
 
     const tdActions = document.createElement('td');
+    tdActions.className = 'admin-cell-actions';
+    tdActions.dataset.label = 'Actions';
     const actionsWrap = document.createElement('div');
     actionsWrap.className = 'table-actions';
 
@@ -1379,18 +1736,25 @@ function renderRelationshipsTable() {
     const p2 = findMember(rel.partner2Id);
 
     const tdCouple = document.createElement('td');
+    tdCouple.className = 'admin-cell-primary';
+    tdCouple.dataset.label = 'Partners';
     tdCouple.textContent = `${p1 ? getFullName(p1) : rel.partner1Id} & ${p2 ? getFullName(p2) : rel.partner2Id}`;
 
     const tdType = document.createElement('td');
+    tdType.dataset.label = 'Type';
     tdType.textContent = capitalize(rel.type);
 
     const tdStatus = document.createElement('td');
+    tdStatus.dataset.label = 'Status';
     tdStatus.textContent = capitalize(rel.status);
 
     const tdDate = document.createElement('td');
+    tdDate.dataset.label = 'Start Date';
     tdDate.textContent = rel.startDate || '—';
 
     const tdActions = document.createElement('td');
+    tdActions.className = 'admin-cell-actions';
+    tdActions.dataset.label = 'Actions';
     const actionsWrap = document.createElement('div');
     actionsWrap.className = 'table-actions';
 
@@ -1656,13 +2020,9 @@ function validateBackupPayload(parsed) {
     if (!m.firstName || !m.lastName) {
       errors.push(`${label} (${m.id || 'no ID'}) must include firstName and lastName.`);
     }
-    if (!m.birthDate) {
-      errors.push(`${label} (${m.id || 'no ID'}) is missing birthDate.`);
-    }
-
     const dupKey = `${String(m.firstName || '').trim().toLowerCase()}|${String(m.lastName || '').trim().toLowerCase()}|${String(m.birthDate || '').trim()}`;
     if (dupKeys.has(dupKey)) {
-      errors.push(`Duplicate member record detected: ${m.firstName} ${m.lastName} (${m.birthDate}).`);
+      errors.push(`Duplicate member record detected: ${m.firstName} ${m.lastName} (${m.birthDate || 'no birth date'}).`);
     } else {
       dupKeys.add(dupKey);
     }
@@ -2133,6 +2493,8 @@ function renderUsersTable() {
 
     // Account cell
     const tdAcct = document.createElement('td');
+    tdAcct.className = 'admin-cell-primary';
+    tdAcct.dataset.label = 'Account';
     const nameSpan = document.createElement('span');
     nameSpan.className = 'member-cell-name';
     nameSpan.textContent = user.fullName || user.username;
@@ -2143,15 +2505,18 @@ function renderUsersTable() {
 
     // Role cell
     const tdRole = document.createElement('td');
+    tdRole.dataset.label = 'Role';
     tdRole.textContent = ROLE_LABELS[user.role] || capitalize(user.role);
 
     // Linked family member profile cell
     const tdLinked = document.createElement('td');
+    tdLinked.dataset.label = 'Linked Profile';
     const linkedMember = findMember(user.linkedMemberId);
     tdLinked.textContent = linkedMember ? getFullName(linkedMember) : 'Unlinked';
 
     // Status pill cell
     const tdStatus = document.createElement('td');
+    tdStatus.dataset.label = 'Status';
     const pill = document.createElement('span');
     pill.className = `account-status account-status--${status}`;
     pill.textContent = capitalize(status);
@@ -2159,6 +2524,8 @@ function renderUsersTable() {
 
     // Actions cell
     const tdActions = document.createElement('td');
+    tdActions.className = 'admin-cell-actions';
+    tdActions.dataset.label = 'Actions';
     const wrap = document.createElement('div');
     wrap.className = 'table-actions';
 

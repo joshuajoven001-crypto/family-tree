@@ -2,10 +2,10 @@
   "schemaVersion": "1.0.0",
   "updatedAt": "2026-12-01",
   "siteTitle": "Our Family Heritage",
-  "familyName": "The Alvarez Family",
+  "familyName": "The Dongosa, Joven Family",
   "tagline": "Our Roots & Legacy",
-  "foundedYear": 1966,
-  "rootMemberIds": ["mem-001", "mem-002"],
+  "foundedYear": 2026,
+  "rootMemberIds": [],
   "defaultAvatar": "assets/images/avatar-placeholder.svg",
   "display": {
     "showNicknames": true,

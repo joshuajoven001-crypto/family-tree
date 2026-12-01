@@ -15,6 +15,7 @@ const GALLERY_URL = new URL('../../database/gallery.json', import.meta.url);
 
 const state = {
   photos: [],
+  categories: [],
   filteredPhotos: [],
   activeCategory: 'all',
   currentIndex: -1,
@@ -63,6 +64,7 @@ async function initGalleryPage() {
 
     const galleryDoc = await galleryRes.json();
     state.photos = Array.isArray(galleryDoc.photos) ? galleryDoc.photos : [];
+    state.categories = Array.isArray(galleryDoc.categories) ? galleryDoc.categories : [];
 
     renderCategoryFilters();
     renderGallery();
@@ -77,7 +79,9 @@ function renderCategoryFilters() {
   if (!filtersEl) return;
   filtersEl.replaceChildren();
 
-  const categories = [...new Set(state.photos.map((p) => p.category).filter(Boolean))];
+  const categories = [
+    ...new Set([...state.categories, ...state.photos.map((p) => p.category)].filter(Boolean)),
+  ];
 
   const createPill = (label, value) => {
     const btn = document.createElement('button');

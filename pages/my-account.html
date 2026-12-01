@@ -71,31 +71,27 @@
   </header>
 
   <main id="main-content">
-    <section class="page-banner">
-      <div class="container admin-header-bar">
+    <section class="page-banner member-banner">
+      <div class="container member-header-bar">
         <div>
           <nav class="breadcrumb" aria-label="Breadcrumb">
             <a href="../index.html">Home</a>
             <span class="breadcrumb-sep" aria-hidden="true">/</span>
-            <a href="./member-dashboard.html">Member Dashboard</a>
-            <span class="breadcrumb-sep" aria-hidden="true">/</span>
             <span aria-current="page">My Account</span>
           </nav>
           <h1 class="section-title">My Account</h1>
-          <p class="section-subtitle">Manage your personal profile, submit family photographs, request relationship corrections, and update your password.</p>
+          <p class="section-subtitle">Manage your family members, submit family photographs, edit your personal profile, and update your password.</p>
         </div>
 
         <div class="session-bar">
           <span class="session-pill session-pill--gold" data-account-role-pill>Family Member</span>
           <span class="session-pill" data-account-status-pill hidden>Approved</span>
           <span class="session-pill" data-session-timer hidden>Session: —</span>
-          <a class="btn btn--secondary" href="./login.html" data-signin-link hidden>Sign In</a>
-          <button type="button" class="btn btn--primary" data-logout-btn hidden>Logout</button>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section member-section">
       <div class="container">
         <div class="auth-banner" data-account-banner role="status" aria-live="polite" hidden></div>
 
@@ -111,22 +107,33 @@
         <!-- Approved Member Workspace -->
         <div data-account-workspace>
           <div class="account-tabs" role="tablist" aria-label="My Account sections">
-            <button type="button" class="account-tab is-active" role="tab" aria-selected="true" data-account-tab="profile">
-              My Profile
-            </button>
-            <button type="button" class="account-tab" role="tab" aria-selected="false" data-account-tab="photos">
-              Submit Photograph
-            </button>
-            <button type="button" class="account-tab" role="tab" aria-selected="false" data-account-tab="corrections">
-              Request Correction
-            </button>
-            <button type="button" class="account-tab" role="tab" aria-selected="false" data-account-tab="security">
-              Change Password
-            </button>
+            <div class="account-tab-group" aria-label="Family Archive">
+              <span class="account-tab-group-label" aria-hidden="true">Family Archive</span>
+              <div class="account-tab-group-items">
+                <button type="button" class="account-tab is-active" role="tab" aria-selected="true" data-account-tab="family">
+                  My Family
+                </button>
+                <button type="button" class="account-tab" role="tab" aria-selected="false" data-account-tab="photos">
+                  Upload Photo
+                </button>
+              </div>
+            </div>
+
+            <div class="account-tab-group" aria-label="Account Settings">
+              <span class="account-tab-group-label" aria-hidden="true">Account</span>
+              <div class="account-tab-group-items">
+                <button type="button" class="account-tab" role="tab" aria-selected="false" data-account-tab="profile">
+                  My Profile
+                </button>
+                <button type="button" class="account-tab" role="tab" aria-selected="false" data-account-tab="security">
+                  Change Password
+                </button>
+              </div>
+            </div>
           </div>
 
-          <!-- TAB 1: My Profile & Permitted Personal Info -->
-          <div class="account-panel" data-account-panel="profile">
+          <!-- TAB: My Profile & Permitted Personal Info -->
+          <div class="account-panel" data-account-panel="profile" hidden>
             <div class="account-profile-summary">
               <div class="account-profile-left">
                 <img
@@ -142,257 +149,566 @@
               </div>
               <div style="display: flex; flex-wrap: wrap; gap: var(--space-2);">
                 <a class="btn btn--secondary" href="./tree.html" data-my-tree-link>View in Family Tree</a>
-                <a class="btn btn--secondary" href="./members.html">Browse Members</a>
+                <button type="button" class="btn btn--primary" data-open-profile-modal>Edit Profile</button>
               </div>
             </div>
+          </div>
 
+          <!-- TAB 1: My Family (Add, Edit & Delete Own Profile + Own Family Members Only) -->
+          <div class="account-panel" data-account-panel="family">
             <div class="account-card">
-              <h2 class="account-card-title">Edit Permitted Personal Information</h2>
-              <p class="account-card-sub">
-                You may update your own nickname, contact email, biography, and profile picture. Lineage links and other members’ profiles are managed by a System Administrator.
-              </p>
-
-              <form class="auth-form" data-profile-edit-form novalidate>
-                <div class="account-form-grid">
-                  <div class="auth-field">
-                    <label class="auth-label" for="my-nickname">Nickname</label>
-                    <input class="auth-input" id="my-nickname" name="nickname" type="text" placeholder="Optional nickname">
-                    <span class="auth-error"></span>
-                  </div>
-
-                  <div class="auth-field">
-                    <label class="auth-label" for="my-email">Email Address</label>
-                    <input class="auth-input" id="my-email" name="email" type="email" placeholder="you@example.com">
-                    <span class="auth-error"></span>
-                  </div>
-
-                  <div class="auth-field account-field--full">
-                    <label class="auth-label" for="my-avatar-input">Update Profile Picture</label>
-                    <input
-                      class="auth-input"
-                      id="my-avatar-input"
-                      name="avatar"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/svg+xml"
-                      data-my-avatar-input
-                    >
-                    <span class="auth-hint">JPG, PNG, WebP, or SVG (max 2 MB).</span>
-                  </div>
-
-                  <div class="auth-field account-field--full">
-                    <label class="auth-label" for="my-bio">Biography</label>
-                    <textarea class="auth-input" id="my-bio" name="biography" rows="4" placeholder="Share a short biography, favorite memories, or milestones..."></textarea>
-                    <span class="auth-error"></span>
-                  </div>
-                </div>
-
+              <div class="my-family-header">
                 <div>
-                  <button type="submit" class="btn btn--primary" data-profile-save-btn>Save Personal Information</button>
+                  <h2 class="account-card-title" style="margin-bottom: 4px;">My Family Members Directory</h2>
+                  <p class="account-card-sub" style="margin-bottom: 0;">
+                    Add, edit, or delete your own profile and your immediate family members.
+                  </p>
                 </div>
-              </form>
+                <div class="my-family-actions">
+                  <input
+                    type="search"
+                    class="my-family-search"
+                    data-my-family-search
+                    placeholder="Filter family members..."
+                    aria-label="Filter your family members"
+                  >
+                  <button type="button" class="btn btn--secondary" data-open-create-self-modal hidden>
+                    + Create My Profile
+                  </button>
+                  <button type="button" class="btn btn--primary" data-open-member-family-modal>
+                    + Add Family Member
+                  </button>
+                </div>
+              </div>
+
+              <div class="my-family-table-scroll">
+                <table class="my-family-table">
+                  <thead>
+                    <tr>
+                      <th>Member</th>
+                      <th>Relation</th>
+                      <th>Birth Date</th>
+                      <th>Parents</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody data-my-family-tbody>
+                    <tr>
+                      <td colspan="6">
+                        <p class="auth-hint">Loading your family members…</p>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
 
-          <!-- TAB 2: Submit Family Photograph -->
+          <!-- TAB 2: Upload Photo & Manage My Uploaded Photos -->
           <div class="account-panel" data-account-panel="photos" hidden>
             <div class="account-card">
-              <h2 class="account-card-title">Submit a Family Photograph</h2>
-              <p class="account-card-sub">
-                Upload a family photo for administrator review and inclusion in the shared Family Gallery.
-              </p>
-
-              <form class="auth-form" data-photo-submit-form novalidate>
-                <div class="account-form-grid">
-                  <div class="auth-field">
-                    <label class="auth-label" for="photo-title">Photo Title *</label>
-                    <input class="auth-input" id="photo-title" name="title" type="text" placeholder="e.g. Alvarez Reunion 2026" required>
-                    <span class="auth-error"></span>
-                  </div>
-
-                  <div class="auth-field">
-                    <label class="auth-label" for="photo-date">Date Taken</label>
-                    <input class="auth-input" id="photo-date" name="date" type="date">
-                    <span class="auth-error"></span>
-                  </div>
-
-                  <div class="auth-field">
-                    <label class="auth-label" for="photo-category">Category</label>
-                    <select class="auth-input" id="photo-category" name="category">
-                      <option value="Reunions">Reunions</option>
-                      <option value="Milestones">Milestones</option>
-                      <option value="Heritage">Heritage</option>
-                      <option value="Everyday Moments">Everyday Moments</option>
-                      <option value="Adventures">Adventures</option>
-                    </select>
-                  </div>
-
-                  <div class="auth-field">
-                    <label class="auth-label" for="photo-location">Location</label>
-                    <input class="auth-input" id="photo-location" name="location" type="text" placeholder="e.g. Santa Barbara, California">
-                  </div>
-
-                  <div class="auth-field account-field--full">
-                    <label class="auth-label" for="photo-file">Photograph File *</label>
-                    <input
-                      class="auth-input"
-                      id="photo-file"
-                      name="photoFile"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      data-photo-file-input
-                      required
-                    >
-                    <span class="auth-hint">JPG, PNG, or WebP (max 5 MB).</span>
-                    <span class="auth-error"></span>
-                    <div class="photo-preview-box" data-photo-preview-box hidden>
-                      <img data-photo-preview-img alt="Selected family photo preview">
-                    </div>
-                  </div>
-
-                  <div class="auth-field account-field--full">
-                    <label class="auth-label" for="photo-caption">Caption / Story</label>
-                    <textarea class="auth-input" id="photo-caption" name="caption" rows="3" placeholder="Tell the story behind this photograph..."></textarea>
-                  </div>
-
-                  <div class="auth-field account-field--full">
-                    <span class="auth-label">Tag Pictured Family Members</span>
-                    <div class="tag-checkbox-grid" data-photo-member-tags></div>
-                  </div>
-                </div>
-
+              <div class="my-family-header">
                 <div>
-                  <button type="submit" class="btn btn--primary" data-photo-submit-btn>Submit Photograph for Review</button>
+                  <h2 class="account-card-title" style="margin-bottom: 4px;">My Uploaded Photos</h2>
+                  <p class="account-card-sub" style="margin-bottom: 0;">
+                    Upload new family photos directly to the Family Gallery, or edit and delete photos you uploaded.
+                  </p>
                 </div>
-              </form>
-            </div>
-          </div>
-
-          <!-- TAB 3: Request Relationship Correction -->
-          <div class="account-panel" data-account-panel="corrections" hidden>
-            <div class="account-card">
-              <h2 class="account-card-title">Request a Family Relationship Correction</h2>
-              <p class="account-card-sub">
-                Spotted a missing spouse, incorrect parent link, or misspelled name? Send a correction request to the System Administrator.
-              </p>
-
-              <form class="auth-form" data-correction-form novalidate>
-                <div class="account-form-grid">
-                  <div class="auth-field">
-                    <label class="auth-label" for="corr-member">Affected Family Member *</label>
-                    <select class="auth-input" id="corr-member" name="memberId" data-corr-member-select required>
-                      <option value="">Select a family member…</option>
-                    </select>
-                    <span class="auth-error"></span>
-                  </div>
-
-                  <div class="auth-field">
-                    <label class="auth-label" for="corr-type">Correction Type *</label>
-                    <select class="auth-input" id="corr-type" name="correctionType" required>
-                      <option value="parent">Parent Link (Father / Mother)</option>
-                      <option value="spouse">Spouse / Partnership</option>
-                      <option value="child">Child Link</option>
-                      <option value="details">Name, Birth Date, or Status</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </div>
-
-                  <div class="auth-field account-field--full">
-                    <label class="auth-label" for="corr-related">Related Family Member (Optional)</label>
-                    <select class="auth-input" id="corr-related" name="relatedMemberId" data-corr-related-select>
-                      <option value="">None / Not applicable</option>
-                    </select>
-                  </div>
-
-                  <div class="auth-field account-field--full">
-                    <label class="auth-label" for="corr-details">Correction Details *</label>
-                    <textarea class="auth-input" id="corr-details" name="details" rows="4" placeholder="Describe the exact correction needed and any supporting dates or notes..." required></textarea>
-                    <span class="auth-error"></span>
-                  </div>
+                <div class="my-family-actions">
+                  <a class="btn btn--secondary" href="./gallery.html">View Gallery</a>
+                  <button type="button" class="btn btn--primary" data-open-photo-modal>+ Upload Photo</button>
                 </div>
+              </div>
 
-                <div>
-                  <button type="submit" class="btn btn--primary" data-correction-submit-btn>Submit Correction Request</button>
-                </div>
-              </form>
+              <div class="my-photos-grid" data-my-photos-list>
+                <p class="auth-hint">Loading your uploaded photos…</p>
+              </div>
             </div>
           </div>
 
           <!-- TAB 4: Change Password -->
           <div class="account-panel" data-account-panel="security" hidden>
             <div class="account-card">
-              <h2 class="account-card-title">Change Password</h2>
-              <p class="account-card-sub">
-                Choose a strong password with at least 8 characters including letters and numbers.
-              </p>
-
-              <form class="auth-form" data-change-password-form novalidate style="max-width: 480px;">
-                <div class="auth-field">
-                  <label class="auth-label" for="cp-current">Current Password *</label>
-                  <div class="password-wrap">
-                    <input class="auth-input" id="cp-current" name="currentPassword" type="password" autocomplete="current-password" required>
-                    <button type="button" class="password-toggle-btn" data-password-toggle aria-controls="cp-current" aria-pressed="false" aria-label="Show password">
-                      <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
-                        <circle cx="12" cy="12" r="3"/>
-                      </svg>
-                      <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/>
-                        <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.49"/>
-                        <line x1="1" y1="1" x2="23" y2="23"/>
-                      </svg>
-                    </button>
-                  </div>
-                  <span class="auth-error"></span>
-                </div>
-
-                <div class="auth-field">
-                  <label class="auth-label" for="cp-new">New Password *</label>
-                  <div class="password-wrap">
-                    <input class="auth-input" id="cp-new" name="newPassword" type="password" autocomplete="new-password" required>
-                    <button type="button" class="password-toggle-btn" data-password-toggle aria-controls="cp-new" aria-pressed="false" aria-label="Show password">
-                      <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
-                        <circle cx="12" cy="12" r="3"/>
-                      </svg>
-                      <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/>
-                        <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.49"/>
-                        <line x1="1" y1="1" x2="23" y2="23"/>
-                      </svg>
-                    </button>
-                  </div>
-                  <span class="auth-error"></span>
-                </div>
-
-                <div class="auth-field">
-                  <label class="auth-label" for="cp-confirm">Confirm New Password *</label>
-                  <div class="password-wrap">
-                    <input class="auth-input" id="cp-confirm" name="confirmPassword" type="password" autocomplete="new-password" required>
-                    <button type="button" class="password-toggle-btn" data-password-toggle aria-controls="cp-confirm" aria-pressed="false" aria-label="Show password">
-                      <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
-                        <circle cx="12" cy="12" r="3"/>
-                      </svg>
-                      <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/>
-                        <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.49"/>
-                        <line x1="1" y1="1" x2="23" y2="23"/>
-                      </svg>
-                    </button>
-                  </div>
-                  <span class="auth-error"></span>
-                </div>
-
+              <div class="my-family-header" style="margin-bottom: 0; padding-bottom: 0; border-bottom: none;">
                 <div>
-                  <button type="submit" class="btn btn--primary" data-password-submit-btn>Update Password</button>
+                  <h2 class="account-card-title" style="margin-bottom: 4px;">Account Password &amp; Security</h2>
+                  <p class="account-card-sub" style="margin-bottom: 0;">
+                    Keep your account secure with a strong password (at least 8 characters with letters and numbers).
+                  </p>
                 </div>
-              </form>
+                <div class="my-family-actions">
+                  <button type="button" class="btn btn--primary" data-open-password-modal>Change Password</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </section>
   </main>
+
+  <!-- Full-Screen Modal: Add / Edit Own Profile or Family Member -->
+  <div
+    class="account-modal"
+    data-member-family-modal
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="mf-modal-title"
+    hidden
+  >
+    <div class="account-modal-header">
+      <div class="account-modal-header-inner">
+        <div>
+          <p class="account-modal-eyebrow">My Family</p>
+          <h2 class="account-modal-title" id="mf-modal-title" data-mf-modal-title>Add Family Member</h2>
+        </div>
+        <button
+          type="button"
+          class="account-modal-close"
+          data-close-mf-modal
+          aria-label="Close modal"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <form class="account-modal-form" data-mf-form novalidate>
+      <div class="account-modal-body">
+        <div class="account-modal-inner">
+          <div class="account-form-grid">
+            <div class="auth-field" data-mf-relation-field>
+              <label class="auth-label" for="mf-relation">Relationship to You</label>
+              <select class="auth-input" id="mf-relation" name="relationshipToSelf">
+                <option value="spouse">Spouse / Partner</option>
+                <option value="child">Child</option>
+                <option value="parent">Parent</option>
+                <option value="other">Other Family Member</option>
+                <option value="self">Myself (Create My Profile)</option>
+              </select>
+            </div>
+
+            <div class="auth-field">
+              <label class="auth-label" for="mf-firstName">First Name *</label>
+              <input class="auth-input" id="mf-firstName" name="firstName" type="text" autocapitalize="words" data-capitalize-words required>
+              <span class="auth-error"></span>
+            </div>
+
+            <div class="auth-field">
+              <label class="auth-label" for="mf-middleName">Middle Name</label>
+              <input class="auth-input" id="mf-middleName" name="middleName" type="text" autocapitalize="words" data-capitalize-words>
+            </div>
+
+            <div class="auth-field">
+              <label class="auth-label" for="mf-lastName">Last Name *</label>
+              <input class="auth-input" id="mf-lastName" name="lastName" type="text" autocapitalize="words" data-capitalize-words required>
+              <span class="auth-error"></span>
+            </div>
+
+            <div class="auth-field">
+              <label class="auth-label" for="mf-nickname">Nickname</label>
+              <input class="auth-input" id="mf-nickname" name="nickname" type="text" autocapitalize="words" data-capitalize-words>
+            </div>
+
+            <div class="auth-field">
+              <label class="auth-label" for="mf-birthDate">Birth Date</label>
+              <input class="auth-input" id="mf-birthDate" name="birthDate" type="date">
+            </div>
+
+            <div class="auth-field">
+              <label class="auth-label" for="mf-gender">Gender</label>
+              <select class="auth-input" id="mf-gender" name="gender">
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div class="auth-field">
+              <label class="auth-label" for="mf-status">Status</label>
+              <select class="auth-input" id="mf-status" name="status">
+                <option value="Living">Living</option>
+                <option value="Deceased">Deceased</option>
+              </select>
+            </div>
+
+            <div class="auth-field" data-mf-death-field hidden>
+              <label class="auth-label" for="mf-deathDate">Date of Passing</label>
+              <input class="auth-input" id="mf-deathDate" name="deathDate" type="date">
+              <span class="auth-error"></span>
+            </div>
+
+            <div class="auth-field account-field--full">
+              <span class="auth-label">Profile Picture</span>
+              <div class="file-upload-box">
+                <img
+                  class="file-upload-preview file-upload-preview--circle"
+                  data-mf-avatar-preview
+                  src="../assets/images/avatar-placeholder.svg"
+                  alt="Profile picture preview"
+                >
+                <div class="file-upload-body">
+                  <label class="btn btn--secondary file-upload-btn" for="mf-avatar">Upload Profile Picture</label>
+                  <span class="auth-hint" data-file-name="mf-avatar">JPG, PNG, WebP, or SVG (max 2 MB)</span>
+                </div>
+                <input
+                  class="file-input-hidden"
+                  id="mf-avatar"
+                  name="avatar"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                  data-mf-avatar-input
+                >
+              </div>
+            </div>
+
+            <div class="auth-field account-field--full">
+              <label class="auth-label" for="mf-biography">Biography</label>
+              <textarea class="auth-input" id="mf-biography" name="biography" rows="4" autocapitalize="sentences" data-capitalize-sentences placeholder="Share a brief life story, milestones, or cherished memories..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="account-modal-footer">
+        <div class="account-modal-footer-inner">
+          <button type="button" class="btn btn--secondary" data-close-mf-modal>Cancel</button>
+          <button type="submit" class="btn btn--primary" data-mf-submit-btn>Save Family Member</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Full-Screen Modal: Upload Photo -->
+  <div
+    class="account-modal"
+    data-photo-modal
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="photo-modal-title"
+    hidden
+  >
+    <div class="account-modal-header">
+      <div class="account-modal-header-inner">
+        <div>
+          <p class="account-modal-eyebrow">Family Gallery</p>
+          <h2 class="account-modal-title" id="photo-modal-title" data-photo-modal-title>Upload Photo</h2>
+        </div>
+        <button
+          type="button"
+          class="account-modal-close"
+          data-close-photo-modal
+          aria-label="Close Upload Photo modal"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <form class="account-modal-form" data-photo-submit-form novalidate>
+      <div class="account-modal-body">
+        <div class="account-modal-inner">
+          <div class="account-form-grid">
+            <div class="auth-field">
+              <label class="auth-label" for="photo-title">Photo Title *</label>
+              <input class="auth-input" id="photo-title" name="title" type="text" autocapitalize="words" data-capitalize-words placeholder="e.g. Family Reunion 2026" required>
+              <span class="auth-error"></span>
+            </div>
+
+            <div class="auth-field">
+              <label class="auth-label" for="photo-date">Date Taken</label>
+              <input class="auth-input" id="photo-date" name="date" type="date">
+              <span class="auth-error"></span>
+            </div>
+
+            <div class="auth-field">
+              <label class="auth-label" for="photo-category">Category</label>
+              <select class="auth-input" id="photo-category" name="category">
+                <option value="Reunions">Reunions</option>
+                <option value="Milestones">Milestones</option>
+                <option value="Heritage">Heritage</option>
+                <option value="Everyday Moments">Everyday Moments</option>
+                <option value="Adventures">Adventures</option>
+              </select>
+            </div>
+
+            <div class="auth-field">
+              <label class="auth-label" for="photo-location">Location</label>
+              <input class="auth-input" id="photo-location" name="location" type="text" autocapitalize="words" data-capitalize-words placeholder="e.g. Santa Barbara, California">
+            </div>
+
+            <div class="auth-field account-field--full">
+              <span class="auth-label">Photograph File *</span>
+              <div class="file-upload-box">
+                <img
+                  class="file-upload-preview file-upload-preview--square"
+                  data-photo-thumb-preview
+                  src="../assets/images/photo-placeholder.svg"
+                  alt="Photograph preview"
+                >
+                <div class="file-upload-body">
+                  <label class="btn btn--secondary file-upload-btn" for="photo-file">Upload Photo</label>
+                  <span class="auth-hint" data-file-name="photo-file">JPG, PNG, or WebP (max 5 MB)</span>
+                </div>
+                <input
+                  class="file-input-hidden"
+                  id="photo-file"
+                  name="photoFile"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  data-photo-file-input
+                  required
+                >
+              </div>
+              <span class="auth-error"></span>
+              <div class="photo-preview-box" data-photo-preview-box hidden>
+                <img data-photo-preview-img alt="Selected family photo preview">
+              </div>
+            </div>
+
+            <div class="auth-field account-field--full">
+              <label class="auth-label" for="photo-caption">Caption / Story</label>
+              <textarea class="auth-input" id="photo-caption" name="caption" rows="3" autocapitalize="sentences" data-capitalize-sentences placeholder="Tell the story behind this photograph..."></textarea>
+            </div>
+
+            <div class="auth-field account-field--full">
+              <label class="auth-label" for="photo-tag-search">Tag Pictured Family Members</label>
+              <div class="photo-tag-picker" data-photo-tag-picker>
+                <input
+                  class="auth-input"
+                  id="photo-tag-search"
+                  type="search"
+                  data-photo-tag-search
+                  placeholder="Search and select family members to tag..."
+                  autocomplete="off"
+                >
+                <div class="photo-tag-dropdown" data-photo-tag-dropdown role="listbox" hidden></div>
+                <div class="photo-tag-chips" data-photo-tag-chips></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="account-modal-footer">
+        <div class="account-modal-footer-inner">
+          <button type="button" class="btn btn--secondary" data-close-photo-modal>Cancel</button>
+          <button type="submit" class="btn btn--primary" data-photo-submit-btn>Upload Photo</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Full-Screen Modal: Edit My Profile -->
+  <div
+    class="account-modal"
+    data-profile-modal
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="profile-modal-title"
+    hidden
+  >
+    <div class="account-modal-header">
+      <div class="account-modal-header-inner">
+        <div>
+          <p class="account-modal-eyebrow">Account</p>
+          <h2 class="account-modal-title" id="profile-modal-title">Edit My Profile</h2>
+        </div>
+        <button
+          type="button"
+          class="account-modal-close"
+          data-close-profile-modal
+          aria-label="Close Edit Profile modal"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <form class="account-modal-form" data-profile-edit-form novalidate>
+      <div class="account-modal-body">
+        <div class="account-modal-inner">
+          <div class="account-form-grid">
+            <div class="auth-field">
+              <label class="auth-label" for="my-nickname">Nickname</label>
+              <input class="auth-input" id="my-nickname" name="nickname" type="text" autocapitalize="words" data-capitalize-words placeholder="Optional nickname">
+              <span class="auth-error"></span>
+            </div>
+
+            <div class="auth-field">
+              <label class="auth-label" for="my-email">Email Address</label>
+              <input class="auth-input" id="my-email" name="email" type="email" placeholder="you@example.com">
+              <span class="auth-error"></span>
+            </div>
+
+            <div class="auth-field account-field--full">
+              <span class="auth-label">Update Profile Picture</span>
+              <div class="file-upload-box">
+                <img
+                  class="file-upload-preview file-upload-preview--circle"
+                  data-my-avatar-preview
+                  src="../assets/images/avatar-placeholder.svg"
+                  alt="Profile picture preview"
+                >
+                <div class="file-upload-body">
+                  <label class="btn btn--secondary file-upload-btn" for="my-avatar-input">Upload Profile Picture</label>
+                  <span class="auth-hint" data-file-name="my-avatar-input">JPG, PNG, WebP, or SVG (max 2 MB)</span>
+                </div>
+                <input
+                  class="file-input-hidden"
+                  id="my-avatar-input"
+                  name="avatar"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                  data-my-avatar-input
+                >
+              </div>
+            </div>
+
+            <div class="auth-field account-field--full">
+              <label class="auth-label" for="my-bio">Biography</label>
+              <textarea class="auth-input" id="my-bio" name="biography" rows="4" autocapitalize="sentences" data-capitalize-sentences placeholder="Share a short biography, favorite memories, or milestones..."></textarea>
+              <span class="auth-error"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="account-modal-footer">
+        <div class="account-modal-footer-inner">
+          <button type="button" class="btn btn--secondary" data-close-profile-modal>Cancel</button>
+          <button type="submit" class="btn btn--primary" data-profile-save-btn>Save Personal Information</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Full-Screen Modal: Change Password -->
+  <div
+    class="account-modal"
+    data-password-modal
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="password-modal-title"
+    hidden
+  >
+    <div class="account-modal-header">
+      <div class="account-modal-header-inner">
+        <div>
+          <p class="account-modal-eyebrow">Account Security</p>
+          <h2 class="account-modal-title" id="password-modal-title">Change Password</h2>
+        </div>
+        <button
+          type="button"
+          class="account-modal-close"
+          data-close-password-modal
+          aria-label="Close Change Password modal"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <form class="account-modal-form" data-change-password-form novalidate>
+      <div class="account-modal-body">
+        <div class="account-modal-inner" style="max-width: 560px;">
+          <div class="auth-form">
+            <div class="auth-field">
+              <label class="auth-label" for="cp-current">Current Password *</label>
+              <div class="password-wrap">
+                <input class="auth-input" id="cp-current" name="currentPassword" type="password" autocomplete="current-password" required>
+                <button type="button" class="password-toggle-btn" data-password-toggle aria-controls="cp-current" aria-pressed="false" aria-label="Show password">
+                  <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/>
+                    <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.49"/>
+                    <line x1="1" y1="1" x2="23" y2="23"/>
+                  </svg>
+                </button>
+              </div>
+              <span class="auth-error"></span>
+            </div>
+
+            <div class="auth-field">
+              <label class="auth-label" for="cp-new">New Password *</label>
+              <div class="password-wrap">
+                <input class="auth-input" id="cp-new" name="newPassword" type="password" autocomplete="new-password" required>
+                <button type="button" class="password-toggle-btn" data-password-toggle aria-controls="cp-new" aria-pressed="false" aria-label="Show password">
+                  <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/>
+                    <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.49"/>
+                    <line x1="1" y1="1" x2="23" y2="23"/>
+                  </svg>
+                </button>
+              </div>
+              <span class="auth-error"></span>
+            </div>
+
+            <div class="auth-field">
+              <label class="auth-label" for="cp-confirm">Confirm New Password *</label>
+              <div class="password-wrap">
+                <input class="auth-input" id="cp-confirm" name="confirmPassword" type="password" autocomplete="new-password" required>
+                <button type="button" class="password-toggle-btn" data-password-toggle aria-controls="cp-confirm" aria-pressed="false" aria-label="Show password">
+                  <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/>
+                    <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-3.17 4.49"/>
+                    <line x1="1" y1="1" x2="23" y2="23"/>
+                  </svg>
+                </button>
+              </div>
+              <span class="auth-error"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="account-modal-footer">
+        <div class="account-modal-footer-inner">
+          <button type="button" class="btn btn--secondary" data-close-password-modal>Cancel</button>
+          <button type="submit" class="btn btn--primary" data-password-submit-btn>Update Password</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Accessible Delete Confirmation Modal -->
+  <div
+    class="confirm-backdrop"
+    data-account-confirm-backdrop
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="account-confirm-title"
+    aria-hidden="true"
+  >
+    <div class="confirm-dialog">
+      <h2 class="confirm-title" id="account-confirm-title" data-account-confirm-title>Confirm Delete</h2>
+      <p class="confirm-message" data-account-confirm-message></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn--secondary" data-account-confirm-cancel>Cancel</button>
+        <button type="button" class="btn btn--danger" data-account-confirm-ok>Delete</button>
+      </div>
+    </div>
+  </div>
 
   <footer class="site-footer">
     <div class="container footer-inner">

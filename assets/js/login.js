@@ -1,7 +1,7 @@
 /* ==========================================================================
    Unified Login Page Controller
    - Sign In (with automatic role-based redirect: admin -> admin.html,
-     member -> member-dashboard.html)
+     member -> my-account.html)
    - Register Account (Family Member registration)
    - Forgot Password (privacy-safe reset request)
    - Show/Hide Password toggles & session-expired / logout notices

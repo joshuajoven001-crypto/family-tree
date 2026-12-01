@@ -14,7 +14,8 @@ const isLocalHost =
   (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
 export const IS_LOCAL_DEV = isLocalHost && !PROD_API_ORIGIN;
-export const API_ORIGIN = PROD_API_ORIGIN || (isLocalHost ? 'http://localhost:8787' : '');
+export const API_ORIGIN =
+  PROD_API_ORIGIN || (isLocalHost ? `http://${window.location.hostname}:8787` : '');
 
 export function apiUrl(path) {
   const base = API_ORIGIN.replace(/\/+$/, '');

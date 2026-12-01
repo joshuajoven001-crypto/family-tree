@@ -45,6 +45,13 @@ const state = {
   approved: false,
   pendingAvatarDataUrl: '',
   pendingPhotoDataUrl: '',
+  ownFamilyMembers: [],
+  ownFamilySearch: '',
+  editingFamilyMemberId: null,
+  pendingFamilyAvatarDataUrl: '',
+  selectedPhotoTagIds: [],
+  ownPhotos: [],
+  editingPhotoId: null,
 };
 
 let bannerEl;
@@ -71,9 +78,13 @@ async function initMyAccountPage() {
   }
 
   initPersonalProfileForm();
+  initMemberFamilyModal();
   initPhotoSubmissionForm();
   initCorrectionRequestForm();
   initChangePasswordForm();
+  initStyledFileLabels();
+
+  await Promise.all([loadOwnFamilyMembers(), loadOwnPhotos()]);
 }
 
 async function verifyMemberSession() {
@@ -155,6 +166,10 @@ function hydrateMemberProfileSummary() {
     if (avatarEl && linkedMember.profilePicture) {
       avatarEl.src = resolveAssetUrl(linkedMember.profilePicture);
     }
+    const avatarFormPreview = document.querySelector('[data-my-avatar-preview]');
+    if (avatarFormPreview && linkedMember.profilePicture) {
+      avatarFormPreview.src = resolveAssetUrl(linkedMember.profilePicture);
+    }
     if (treeLink) {
       treeLink.href = `./tree.html?member=${encodeURIComponent(linkedMember.id)}`;
     }
@@ -171,39 +186,109 @@ function hydrateMemberProfileSummary() {
 }
 
 function populateMemberSelectors() {
-  const members = getMembers();
-  const corrMember = document.querySelector('[data-corr-member-select]');
-  const corrRelated = document.querySelector('[data-corr-related-select]');
-  const tagContainer = document.querySelector('[data-photo-member-tags]');
+  initPhotoTagPicker();
+}
 
-  members.forEach((member) => {
-    const label = getFullName(member);
+function initPhotoTagPicker() {
+  const picker = document.querySelector('[data-photo-tag-picker]');
+  const searchInput = picker?.querySelector('[data-photo-tag-search]');
+  const dropdown = picker?.querySelector('[data-photo-tag-dropdown]');
+  const chipsEl = picker?.querySelector('[data-photo-tag-chips]');
+  if (!picker || !searchInput || !dropdown || !chipsEl) return;
 
-    if (corrMember) {
-      const opt = document.createElement('option');
-      opt.value = member.id;
-      opt.textContent = label;
-      corrMember.appendChild(opt);
+  const renderChips = () => {
+    chipsEl.replaceChildren();
+    state.selectedPhotoTagIds.forEach((id) => {
+      const member = getMemberById(id);
+      if (!member) return;
+      const chip = document.createElement('span');
+      chip.className = 'photo-tag-chip';
+      const label = document.createElement('span');
+      label.textContent = getFullName(member);
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.setAttribute('aria-label', `Remove ${getFullName(member)}`);
+      removeBtn.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+      removeBtn.addEventListener('click', () => {
+        state.selectedPhotoTagIds = state.selectedPhotoTagIds.filter((item) => item !== id);
+        renderChips();
+        renderDropdown();
+      });
+      chip.append(label, removeBtn);
+      chipsEl.appendChild(chip);
+    });
+  };
+
+  const renderDropdown = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    const selectedSet = new Set(state.selectedPhotoTagIds);
+    const matches = getMembers().filter((m) => {
+      if (selectedSet.has(m.id)) return false;
+      if (!q) return true;
+      const hay = `${m.firstName || ''} ${m.middleName || ''} ${m.lastName || ''} ${m.nickname || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    dropdown.replaceChildren();
+    if (matches.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'photo-tag-empty';
+      empty.textContent = q ? 'No matching family members found.' : 'All family members are tagged.';
+      dropdown.appendChild(empty);
+      return;
     }
 
-    if (corrRelated) {
-      const opt = document.createElement('option');
-      opt.value = member.id;
-      opt.textContent = label;
-      corrRelated.appendChild(opt);
-    }
+    matches.forEach((member) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'photo-tag-option';
+      btn.setAttribute('role', 'option');
 
-    if (tagContainer) {
-      const pill = document.createElement('label');
-      pill.className = 'tag-checkbox-pill';
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.name = 'memberIds';
-      cb.value = member.id;
-      pill.append(cb, document.createTextNode(label));
-      tagContainer.appendChild(pill);
-    }
-  });
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = getFullName(member, { includeMiddle: true });
+      const metaSpan = document.createElement('span');
+      metaSpan.className = 'photo-tag-option-meta';
+      metaSpan.textContent = member.nickname ? `"${member.nickname}"` : member.status || '';
+
+      btn.append(nameSpan, metaSpan);
+      btn.addEventListener('click', () => {
+        if (!state.selectedPhotoTagIds.includes(member.id)) {
+          state.selectedPhotoTagIds.push(member.id);
+        }
+        searchInput.value = '';
+        renderChips();
+        renderDropdown();
+        searchInput.focus();
+      });
+      dropdown.appendChild(btn);
+    });
+  };
+
+  if (!picker.dataset.initialized) {
+    picker.dataset.initialized = 'true';
+    searchInput.addEventListener('focus', () => {
+      renderDropdown();
+      dropdown.hidden = false;
+    });
+    searchInput.addEventListener('input', () => {
+      renderDropdown();
+      dropdown.hidden = false;
+    });
+    document.addEventListener('click', (event) => {
+      if (!picker.contains(event.target)) {
+        dropdown.hidden = true;
+      }
+    });
+    picker.closest('form')?.addEventListener('reset', () => {
+      state.selectedPhotoTagIds = [];
+      searchInput.value = '';
+      dropdown.hidden = true;
+      renderChips();
+    });
+  }
+
+  renderChips();
 }
 
 /* ==========================================================================
@@ -249,8 +334,37 @@ async function memberApiPost(endpoint, payload, method = 'POST') {
    ========================================================================== */
 
 function initPersonalProfileForm() {
+  const modal = document.querySelector('[data-profile-modal]');
   const form = document.querySelector('[data-profile-edit-form]');
   const avatarInput = document.querySelector('[data-my-avatar-input]');
+  const openBtn = document.querySelector('[data-open-profile-modal]');
+  const closeBtns = document.querySelectorAll('[data-close-profile-modal]');
+  if (!form) return;
+
+  const openProfileModal = () => {
+    if (!modal) return;
+    modal.hidden = false;
+    document.body.classList.add('is-modal-open');
+    const bodyEl = modal.querySelector('.account-modal-body');
+    if (bodyEl) bodyEl.scrollTop = 0;
+    form.nickname?.focus();
+  };
+
+  const closeProfileModal = () => {
+    if (!modal) return;
+    modal.hidden = true;
+    const anyOpen = Array.from(document.querySelectorAll('.account-modal')).some((m) => !m.hidden);
+    document.body.classList.toggle('is-modal-open', anyOpen);
+  };
+
+  openBtn?.addEventListener('click', openProfileModal);
+  closeBtns.forEach((btn) => btn.addEventListener('click', closeProfileModal));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && modal && !modal.hidden) closeProfileModal();
+  });
+
+  const profileTabBtn = document.querySelector('[data-account-tab="profile"]');
+  profileTabBtn?.addEventListener('click', openProfileModal);
   const avatarPreview = document.querySelector('[data-my-avatar]');
   const submitBtn = document.querySelector('[data-profile-save-btn]');
   if (!form) return;
@@ -302,6 +416,7 @@ function initPersonalProfileForm() {
         'PATCH'
       );
       state.pendingAvatarDataUrl = '';
+      closeProfileModal();
       showBanner(res?.message || 'Your personal information has been updated.', 'success');
     } catch (error) {
       showBanner(error.message, 'error');
@@ -312,12 +427,70 @@ function initPersonalProfileForm() {
 }
 
 function initPhotoSubmissionForm() {
+  const modal = document.querySelector('[data-photo-modal]');
   const form = document.querySelector('[data-photo-submit-form]');
   const fileInput = document.querySelector('[data-photo-file-input]');
   const previewBox = document.querySelector('[data-photo-preview-box]');
   const previewImg = document.querySelector('[data-photo-preview-img]');
+  const thumbPreview = document.querySelector('[data-photo-thumb-preview]');
+  const modalTitle = document.querySelector('[data-photo-modal-title]');
   const submitBtn = document.querySelector('[data-photo-submit-btn]');
+  const openBtn = document.querySelector('[data-open-photo-modal]');
+  const closeBtns = document.querySelectorAll('[data-close-photo-modal]');
   if (!form) return;
+
+  const openPhotoModal = (photoToEdit = null) => {
+    if (!modal) return;
+    form.reset();
+    clearErrors(form);
+    state.pendingPhotoDataUrl = '';
+    if (previewBox) previewBox.hidden = true;
+
+    if (photoToEdit) {
+      state.editingPhotoId = photoToEdit.id;
+      if (modalTitle) modalTitle.textContent = 'Edit Photo';
+      if (submitBtn) submitBtn.textContent = 'Save Photo Changes';
+      form.title.value = photoToEdit.title || '';
+      form.date.value = photoToEdit.date || '';
+      form.category.value = photoToEdit.category || 'Reunions';
+      form.location.value = photoToEdit.location || '';
+      form.caption.value = photoToEdit.caption || '';
+      state.selectedPhotoTagIds = Array.isArray(photoToEdit.memberIds) ? [...photoToEdit.memberIds] : [];
+      if (thumbPreview && photoToEdit.image) {
+        thumbPreview.src = resolveAssetUrl(photoToEdit.image);
+      }
+    } else {
+      state.editingPhotoId = null;
+      if (modalTitle) modalTitle.textContent = 'Upload Photo';
+      if (submitBtn) submitBtn.textContent = 'Upload Photo';
+      state.selectedPhotoTagIds = [];
+      if (thumbPreview) thumbPreview.src = '../assets/images/photo-placeholder.svg';
+    }
+
+    initPhotoTagPicker();
+    modal.hidden = false;
+    document.body.classList.add('is-modal-open');
+    const bodyEl = modal.querySelector('.account-modal-body');
+    if (bodyEl) bodyEl.scrollTop = 0;
+    form.title?.focus();
+  };
+
+  window.__openEditPhotoModal = openPhotoModal;
+
+  const closePhotoModal = () => {
+    if (!modal) return;
+    modal.hidden = true;
+    state.editingPhotoId = null;
+    state.pendingPhotoDataUrl = '';
+    const anyOpen = Array.from(document.querySelectorAll('.account-modal')).some((m) => !m.hidden);
+    document.body.classList.toggle('is-modal-open', anyOpen);
+  };
+
+  openBtn?.addEventListener('click', () => openPhotoModal(null));
+  closeBtns.forEach((btn) => btn.addEventListener('click', closePhotoModal));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && modal && !modal.hidden) closePhotoModal();
+  });
 
   fileInput?.addEventListener('change', () => {
     const file = fileInput.files?.[0];
@@ -350,45 +523,197 @@ function initPhotoSubmissionForm() {
     const category = form.category.value;
     const location = form.location.value.trim();
     const caption = form.caption.value.trim();
-    const memberIds = [...form.querySelectorAll('input[name="memberIds"]:checked')].map(
-      (cb) => cb.value
-    );
+    const memberIds = [...state.selectedPhotoTagIds];
 
+    const isEdit = Boolean(state.editingPhotoId);
     let valid = true;
     if (!title) {
       setError(form, 'title', 'Photo title is required.');
       valid = false;
     }
-    if (!state.pendingPhotoDataUrl) {
-      setError(form, 'photoFile', 'Please choose a photograph to submit.');
+    if (!isEdit && !state.pendingPhotoDataUrl) {
+      setError(form, 'photoFile', 'Please choose a photograph to upload.');
       valid = false;
     }
     if (!valid) return;
 
-    setBusy(submitBtn, true, 'Submitting…');
+    setBusy(submitBtn, true, isEdit ? 'Saving…' : 'Uploading…');
     try {
-      const res = await memberApiPost('/photo-submissions', {
+      const endpoint = isEdit
+        ? `/photos/${encodeURIComponent(state.editingPhotoId)}`
+        : '/photo-submissions';
+      const method = isEdit ? 'PATCH' : 'POST';
+      const payload = {
         title,
         date,
         category,
         location,
         caption,
         memberIds,
-        imageDataUrl: state.pendingPhotoDataUrl,
-      });
+        ...(state.pendingPhotoDataUrl ? { imageDataUrl: state.pendingPhotoDataUrl } : {}),
+      };
+      const res = await memberApiPost(endpoint, payload, method);
       form.reset();
       state.pendingPhotoDataUrl = '';
       if (previewBox) previewBox.hidden = true;
+      closePhotoModal();
+      await loadOwnPhotos();
       showBanner(
-        res?.message || 'Photograph submitted! A System Administrator will review and publish it.',
+        res?.message || (isEdit ? 'Photo updated!' : 'Photograph published to the Family Gallery!'),
         'success'
       );
     } catch (error) {
       showBanner(error.message, 'error');
     } finally {
-      setBusy(submitBtn, false, 'Submit Photograph for Review');
+      setBusy(submitBtn, false, isEdit ? 'Save Photo Changes' : 'Upload Photo');
     }
   });
+}
+
+async function loadOwnPhotos() {
+  const listEl = document.querySelector('[data-my-photos-list]');
+  if (!listEl) return;
+
+  if (!state.authenticated || !state.approved) {
+    listEl.innerHTML = '<p class="auth-hint">Sign in with an approved account to view and manage your photos.</p>';
+    return;
+  }
+
+  try {
+    const res = await fetch(`${MEMBER_API_BASE}/photos`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      listEl.innerHTML = `<p class="auth-hint">${data.message || 'Unable to load your uploaded photos.'}</p>`;
+      return;
+    }
+
+    state.ownPhotos = Array.isArray(data.photos) ? data.photos : [];
+    if (Array.isArray(data.categories) && data.categories.length > 0) {
+      syncPhotoCategorySelect(data.categories);
+    }
+    renderOwnPhotosList();
+  } catch {
+    listEl.innerHTML = '<p class="auth-hint">Unable to reach the server to load your photos.</p>';
+  }
+}
+
+function syncPhotoCategorySelect(categories) {
+  const select = document.getElementById('photo-category');
+  if (!select) return;
+  const currentVal = select.value;
+  select.replaceChildren();
+  categories.forEach((cat) => {
+    const opt = document.createElement('option');
+    opt.value = cat;
+    opt.textContent = cat;
+    select.appendChild(opt);
+  });
+  if (currentVal && categories.includes(currentVal)) {
+    select.value = currentVal;
+  }
+}
+
+function renderOwnPhotosList() {
+  const listEl = document.querySelector('[data-my-photos-list]');
+  if (!listEl) return;
+  listEl.replaceChildren();
+
+  if (state.ownPhotos.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'auth-hint';
+    empty.textContent = 'You have not uploaded any photos yet. Click "+ Upload Photo" above to share one.';
+    listEl.appendChild(empty);
+    return;
+  }
+
+  state.ownPhotos.forEach((photo) => {
+    const card = document.createElement('article');
+    card.className = 'my-photo-card';
+
+    const img = document.createElement('img');
+    img.className = 'my-photo-thumb';
+    img.src = resolveAssetUrl(photo.image || 'assets/images/photo-placeholder.svg');
+    img.alt = photo.title || 'Family photo';
+
+    const body = document.createElement('div');
+    body.className = 'my-photo-body';
+
+    const title = document.createElement('h3');
+    title.className = 'my-photo-title';
+    title.textContent = photo.title || 'Untitled Photo';
+
+    const meta = document.createElement('p');
+    meta.className = 'my-photo-meta';
+    meta.textContent = [photo.date, photo.location].filter(Boolean).join(' · ') || 'Family Archive';
+
+    body.append(title, meta);
+
+    if (photo.caption) {
+      const cap = document.createElement('p');
+      cap.className = 'my-photo-caption';
+      cap.textContent = photo.caption;
+      body.appendChild(cap);
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 'my-photo-footer';
+
+    const badge = document.createElement('span');
+    badge.className = 'my-family-badge';
+    badge.textContent = photo.category || 'Reunions';
+
+    const actions = document.createElement('div');
+    actions.className = 'my-family-row-actions';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'my-family-action-btn';
+    editBtn.textContent = 'Edit';
+    editBtn.addEventListener('click', () => window.__openEditPhotoModal?.(photo));
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'my-family-action-btn my-family-action-btn--danger';
+    delBtn.textContent = 'Delete';
+    delBtn.addEventListener('click', () => deleteOwnPhoto(photo));
+
+    actions.append(editBtn, delBtn);
+    footer.append(badge, actions);
+
+    card.append(img, body, footer);
+    listEl.appendChild(card);
+  });
+}
+
+async function deleteOwnPhoto(photo) {
+  const confirmed = await openAccountConfirmDialog({
+    title: 'Delete Uploaded Photo?',
+    message: `Permanently delete "${photo.title || 'this photo'}" from the Family Photo Gallery?`,
+    confirmLabel: 'Delete Photo',
+  });
+  if (!confirmed) return;
+
+  try {
+    const res = await fetch(`${MEMBER_API_BASE}/photos/${encodeURIComponent(photo.id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || 'Unable to delete photo.');
+    }
+
+    await loadOwnPhotos();
+    showBanner(data.message || 'Photo deleted.', 'success');
+  } catch (error) {
+    showBanner(error.message || 'Unable to delete photo.', 'error');
+  }
 }
 
 function initCorrectionRequestForm() {
@@ -438,9 +763,40 @@ function initCorrectionRequestForm() {
 }
 
 function initChangePasswordForm() {
+  const modal = document.querySelector('[data-password-modal]');
   const form = document.querySelector('[data-change-password-form]');
   const submitBtn = document.querySelector('[data-password-submit-btn]');
+  const openBtn = document.querySelector('[data-open-password-modal]');
+  const closeBtns = document.querySelectorAll('[data-close-password-modal]');
   if (!form) return;
+
+  const openPasswordModal = () => {
+    if (!modal) return;
+    clearErrors(form);
+    modal.hidden = false;
+    document.body.classList.add('is-modal-open');
+    const bodyEl = modal.querySelector('.account-modal-body');
+    if (bodyEl) bodyEl.scrollTop = 0;
+    form.currentPassword?.focus();
+  };
+
+  const closePasswordModal = () => {
+    if (!modal) return;
+    modal.hidden = true;
+    form.reset();
+    clearErrors(form);
+    const anyOpen = Array.from(document.querySelectorAll('.account-modal')).some((m) => !m.hidden);
+    document.body.classList.toggle('is-modal-open', anyOpen);
+  };
+
+  openBtn?.addEventListener('click', openPasswordModal);
+  closeBtns.forEach((btn) => btn.addEventListener('click', closePasswordModal));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && modal && !modal.hidden) closePasswordModal();
+  });
+
+  const securityTabBtn = document.querySelector('[data-account-tab="security"]');
+  securityTabBtn?.addEventListener('click', openPasswordModal);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -474,6 +830,7 @@ function initChangePasswordForm() {
     try {
       const res = await changePassword({ currentPassword, newPassword });
       form.reset();
+      closePasswordModal();
       showBanner(res?.message || 'Your password has been updated.', 'success');
     } catch (error) {
       showBanner(error.message || 'Unable to change password.', 'error');
@@ -484,22 +841,511 @@ function initChangePasswordForm() {
 }
 
 /* ==========================================================================
+   My Family Management (Add & Edit Own Profile + Own Family Members Only)
+   ========================================================================== */
+
+async function loadOwnFamilyMembers() {
+  const tbody = document.querySelector('[data-my-family-tbody]');
+  const createSelfBtn = document.querySelector('[data-open-create-self-modal]');
+  if (!tbody) return;
+
+  if (!state.authenticated || !state.approved) {
+    tbody.innerHTML =
+      '<tr><td colspan="6"><p class="auth-hint">Sign in with an approved Family Member account to manage your family.</p></td></tr>';
+    return;
+  }
+
+  try {
+    const res = await fetch(`${MEMBER_API_BASE}/members`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      tbody.innerHTML = `<tr><td colspan="6"><p class="auth-hint">${data.message || 'Unable to load your family members.'}</p></td></tr>`;
+      return;
+    }
+
+    state.ownFamilyMembers = Array.isArray(data.members) ? data.members : [];
+    if (data.linkedMemberId && state.sessionUser) {
+      state.sessionUser.memberId = data.linkedMemberId;
+      hydrateMemberProfileSummary();
+    }
+
+    if (createSelfBtn) {
+      createSelfBtn.hidden = Boolean(data.linkedMemberId);
+    }
+
+    renderOwnFamilyList();
+  } catch {
+    tbody.innerHTML =
+      '<tr><td colspan="6"><p class="auth-hint">Unable to reach the server to load your family members.</p></td></tr>';
+  }
+}
+
+function renderOwnFamilyList() {
+  const tbody = document.querySelector('[data-my-family-tbody]');
+  if (!tbody) return;
+  tbody.replaceChildren();
+
+  const q = state.ownFamilySearch;
+  const filtered = state.ownFamilyMembers.filter((m) => {
+    if (!q) return true;
+    const hay = `${m.firstName || ''} ${m.middleName || ''} ${m.lastName || ''} ${m.nickname || ''} ${m.relationTag || ''}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  if (filtered.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 6;
+    const p = document.createElement('p');
+    p.className = 'auth-hint';
+    p.textContent = q
+      ? 'No family members match your search.'
+      : 'No family profiles linked to your account yet. Click "+ Create My Profile" or "+ Add Family Member" above to get started.';
+    td.appendChild(p);
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+
+  filtered.forEach((member) => {
+    const tr = document.createElement('tr');
+
+    // Member cell
+    const tdMember = document.createElement('td');
+    tdMember.className = 'my-family-cell-primary';
+    tdMember.dataset.label = 'Member';
+    const cell = document.createElement('div');
+    cell.className = 'my-family-member-cell';
+
+    const img = document.createElement('img');
+    img.className = 'my-family-avatar';
+    img.src = resolveAssetUrl(member.profilePicture || 'assets/images/avatar-placeholder.svg');
+    img.alt = '';
+
+    const textWrap = document.createElement('div');
+    const nameEl = document.createElement('span');
+    nameEl.className = 'my-family-name';
+    nameEl.textContent = getFullName(member, { includeMiddle: true });
+    const subEl = document.createElement('span');
+    subEl.className = 'my-family-meta';
+    subEl.textContent = member.nickname ? `"${member.nickname}"` : member.gender || '';
+    textWrap.append(nameEl, subEl);
+    cell.append(img, textWrap);
+    tdMember.appendChild(cell);
+
+    // Relation cell
+    const tdRelation = document.createElement('td');
+    tdRelation.dataset.label = 'Relation';
+    const badge = document.createElement('span');
+    badge.className = 'my-family-badge';
+    badge.textContent = member.relationTag || 'Family';
+    tdRelation.appendChild(badge);
+
+    // Birth Date cell
+    const tdBirth = document.createElement('td');
+    tdBirth.dataset.label = 'Birth Date';
+    tdBirth.textContent = member.birthDate || '—';
+
+    // Parents cell
+    const tdParents = document.createElement('td');
+    tdParents.dataset.label = 'Parents';
+    const father = member.fatherId ? getMemberById(member.fatherId) : null;
+    const mother = member.motherId ? getMemberById(member.motherId) : null;
+    const parentNames = [father && getFullName(father), mother && getFullName(mother)].filter(Boolean);
+    tdParents.textContent = parentNames.length ? parentNames.join(' & ') : '—';
+
+    // Status cell
+    const tdStatus = document.createElement('td');
+    tdStatus.dataset.label = 'Status';
+    tdStatus.textContent = member.status || 'Living';
+
+    // Actions cell (Edit + Delete)
+    const tdActions = document.createElement('td');
+    tdActions.className = 'my-family-cell-actions';
+    tdActions.dataset.label = 'Actions';
+    const actionsWrap = document.createElement('div');
+    actionsWrap.className = 'my-family-row-actions';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'my-family-action-btn';
+    editBtn.textContent = 'Edit';
+    editBtn.addEventListener('click', () => openMemberFamilyModal('edit', member));
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'my-family-action-btn my-family-action-btn--danger';
+    delBtn.textContent = 'Delete';
+    delBtn.addEventListener('click', () => deleteOwnFamilyMember(member));
+
+    actionsWrap.append(editBtn, delBtn);
+    tdActions.appendChild(actionsWrap);
+
+    tr.append(tdMember, tdRelation, tdBirth, tdParents, tdStatus, tdActions);
+    tbody.appendChild(tr);
+  });
+}
+
+async function deleteOwnFamilyMember(member) {
+  const fullName = getFullName(member, { includeMiddle: true });
+  const confirmed = await openAccountConfirmDialog({
+    title: 'Delete Family Member?',
+    message: `Permanently delete ${fullName} from your family archive? Linked parent references and relationships will also be cleaned up.`,
+    confirmLabel: 'Delete Member',
+  });
+  if (!confirmed) return;
+
+  try {
+    const res = await fetch(`${MEMBER_API_BASE}/members/${encodeURIComponent(member.id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || 'Unable to delete family member.');
+    }
+
+    await loadDatabase();
+    if (state.sessionUser?.memberId === member.id) {
+      state.sessionUser.memberId = null;
+    }
+    hydrateMemberProfileSummary();
+    await loadOwnFamilyMembers();
+    showBanner(data.message || `${fullName} has been deleted.`, 'success');
+  } catch (error) {
+    showBanner(error.message || 'Unable to delete family member.', 'error');
+  }
+}
+
+function initMemberFamilyModal() {
+  const modal = document.querySelector('[data-member-family-modal]');
+  const form = document.querySelector('[data-mf-form]');
+  const addBtn = document.querySelector('[data-open-member-family-modal]');
+  const createSelfBtn = document.querySelector('[data-open-create-self-modal]');
+  const searchInput = document.querySelector('[data-my-family-search]');
+  const closeBtns = document.querySelectorAll('[data-close-mf-modal]');
+
+  searchInput?.addEventListener('input', (event) => {
+    state.ownFamilySearch = event.target.value.trim().toLowerCase();
+    renderOwnFamilyList();
+  });
+  const statusSelect = form?.querySelector('[name="status"]');
+  const deathField = form?.querySelector('[data-mf-death-field]');
+  const avatarInput = form?.querySelector('[data-mf-avatar-input]');
+  const submitBtn = form?.querySelector('[data-mf-submit-btn]');
+
+  if (!modal || !form) return;
+
+  const syncDeathVisibility = () => {
+    const isDeceased = statusSelect?.value === 'Deceased';
+    if (deathField) deathField.hidden = !isDeceased;
+    if (!isDeceased && form.deathDate) form.deathDate.value = '';
+  };
+
+  statusSelect?.addEventListener('change', syncDeathVisibility);
+
+  avatarInput?.addEventListener('change', () => {
+    const file = avatarInput.files?.[0];
+    if (!file) {
+      state.pendingFamilyAvatarDataUrl = '';
+      return;
+    }
+    if (!ALLOWED_AVATAR_TYPES.has(file.type)) {
+      showBanner('Invalid image type. Upload JPG, PNG, WebP, or SVG.', 'error');
+      avatarInput.value = '';
+      return;
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      showBanner('Profile picture is too large (max 2 MB).', 'error');
+      avatarInput.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.pendingFamilyAvatarDataUrl = String(reader.result);
+      const mfPreview = document.querySelector('[data-mf-avatar-preview]');
+      if (mfPreview) mfPreview.src = state.pendingFamilyAvatarDataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  addBtn?.addEventListener('click', () => openMemberFamilyModal('add'));
+  createSelfBtn?.addEventListener('click', () => openMemberFamilyModal('self'));
+
+  const closeModal = () => {
+    modal.hidden = true;
+    document.body.classList.remove('is-modal-open');
+    state.editingFamilyMemberId = null;
+    state.pendingFamilyAvatarDataUrl = '';
+    form.reset();
+    clearErrors(form);
+    syncDeathVisibility();
+  };
+
+  closeBtns.forEach((btn) => btn.addEventListener('click', closeModal));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !modal.hidden) closeModal();
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    clearErrors(form);
+
+    const firstName = form.firstName.value.trim();
+    const middleName = form.middleName.value.trim();
+    const lastName = form.lastName.value.trim();
+    const nickname = form.nickname.value.trim();
+    const birthDate = form.birthDate.value;
+    const gender = form.gender.value;
+    const status = form.status.value;
+    const deathDate = status === 'Deceased' ? form.deathDate.value || null : null;
+    const biography = form.biography.value.trim();
+    const relationshipToSelf = form.relationshipToSelf?.value || 'other';
+
+    let valid = true;
+    if (!firstName) {
+      setError(form, 'firstName', 'First name is required.');
+      valid = false;
+    }
+    if (!lastName) {
+      setError(form, 'lastName', 'Last name is required.');
+      valid = false;
+    }
+    if (birthDate && deathDate && deathDate < birthDate) {
+      setError(form, 'deathDate', 'Date of passing cannot be earlier than birth date.');
+      valid = false;
+    }
+    if (!valid) return;
+
+    const isEdit = Boolean(state.editingFamilyMemberId);
+    const url = isEdit
+      ? `${MEMBER_API_BASE}/members/${encodeURIComponent(state.editingFamilyMemberId)}`
+      : `${MEMBER_API_BASE}/members`;
+    const method = isEdit ? 'PATCH' : 'POST';
+
+    const payload = {
+      firstName,
+      middleName,
+      lastName,
+      nickname,
+      birthDate,
+      gender,
+      status,
+      deathDate,
+      biography,
+      ...(isEdit ? {} : { relationshipToSelf }),
+      ...(state.pendingFamilyAvatarDataUrl ? { avatarDataUrl: state.pendingFamilyAvatarDataUrl } : {}),
+    };
+
+    setBusy(submitBtn, true, 'Saving…');
+    try {
+      const res = await fetch(url, {
+        method,
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || 'Unable to save family member.');
+      }
+
+      closeModal();
+      await loadDatabase();
+      if (data.linkedMemberId && state.sessionUser) {
+        state.sessionUser.memberId = data.linkedMemberId;
+      }
+      hydrateMemberProfileSummary();
+      await loadOwnFamilyMembers();
+      showBanner(data.message || 'Saved successfully.', 'success');
+    } catch (error) {
+      showBanner(error.message || 'Unable to save family member.', 'error');
+    } finally {
+      setBusy(submitBtn, false, isEdit ? 'Save Changes' : 'Save Family Member');
+    }
+  });
+}
+
+function openMemberFamilyModal(mode, member = null) {
+  const modal = document.querySelector('[data-member-family-modal]');
+  const form = document.querySelector('[data-mf-form]');
+  const titleEl = document.querySelector('[data-mf-modal-title]');
+  const relationField = form?.querySelector('[data-mf-relation-field]');
+  const deathField = form?.querySelector('[data-mf-death-field]');
+  const submitBtn = form?.querySelector('[data-mf-submit-btn]');
+  if (!modal || !form) return;
+
+  form.reset();
+  clearErrors(form);
+  state.pendingFamilyAvatarDataUrl = '';
+
+  const mfPreview = document.querySelector('[data-mf-avatar-preview]');
+  if (mode === 'edit' && member) {
+    state.editingFamilyMemberId = member.id;
+    if (titleEl) titleEl.textContent = `Edit ${getFullName(member)}`;
+    if (submitBtn) submitBtn.textContent = 'Save Changes';
+    if (relationField) relationField.hidden = true;
+    if (mfPreview) {
+      mfPreview.src = resolveAssetUrl(member.profilePicture || 'assets/images/avatar-placeholder.svg');
+    }
+
+    form.firstName.value = member.firstName || '';
+    form.middleName.value = member.middleName || '';
+    form.lastName.value = member.lastName || '';
+    form.nickname.value = member.nickname || '';
+    form.birthDate.value = member.birthDate || '';
+    form.gender.value = member.gender || 'Female';
+    form.status.value = member.status || 'Living';
+    form.deathDate.value = member.deathDate || '';
+    form.biography.value = member.biography || '';
+    if (deathField) deathField.hidden = form.status.value !== 'Deceased';
+  } else {
+    state.editingFamilyMemberId = null;
+    if (relationField) relationField.hidden = false;
+    if (deathField) deathField.hidden = true;
+    if (mfPreview) mfPreview.src = '../assets/images/avatar-placeholder.svg';
+    if (mode === 'self') {
+      if (titleEl) titleEl.textContent = 'Create My Family Profile';
+      if (submitBtn) submitBtn.textContent = 'Create My Profile';
+      if (form.relationshipToSelf) form.relationshipToSelf.value = 'self';
+    } else {
+      if (titleEl) titleEl.textContent = 'Add Family Member';
+      if (submitBtn) submitBtn.textContent = 'Save Family Member';
+      if (form.relationshipToSelf) {
+        form.relationshipToSelf.value = state.sessionUser?.memberId ? 'spouse' : 'self';
+      }
+    }
+  }
+
+  modal.hidden = false;
+  document.body.classList.add('is-modal-open');
+  const bodyEl = modal.querySelector('.account-modal-body');
+  if (bodyEl) bodyEl.scrollTop = 0;
+  form.firstName?.focus();
+}
+
+/* ==========================================================================
    Tabs & UI Helpers
    ========================================================================== */
 
 function initTabs() {
-  document.querySelectorAll('[data-account-tab]').forEach((tabBtn) => {
-    tabBtn.addEventListener('click', () => {
-      const target = tabBtn.dataset.accountTab;
-      document.querySelectorAll('[data-account-tab]').forEach((b) => {
-        const active = b.dataset.accountTab === target;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-selected', String(active));
-      });
-      document.querySelectorAll('[data-account-panel]').forEach((panel) => {
-        panel.hidden = panel.dataset.accountPanel !== target;
-      });
+  const activateTab = (target) => {
+    document.querySelectorAll('[data-account-tab]').forEach((b) => {
+      const active = b.dataset.accountTab === target;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-selected', String(active));
     });
+    document.querySelectorAll('[data-account-panel]').forEach((panel) => {
+      panel.hidden = panel.dataset.accountPanel !== target;
+    });
+  };
+
+  document.querySelectorAll('[data-account-tab]').forEach((tabBtn) => {
+    tabBtn.addEventListener('click', () => activateTab(tabBtn.dataset.accountTab));
+  });
+
+  const initialTab = new URLSearchParams(window.location.search).get('tab');
+  if (initialTab && ['family', 'photos', 'profile', 'security'].includes(initialTab)) {
+    activateTab(initialTab);
+  }
+}
+
+function initStyledFileLabels() {
+  const previewByInput = {
+    'my-avatar-input': '[data-my-avatar-preview]',
+    'photo-file': '[data-photo-thumb-preview]',
+    'mf-avatar': '[data-mf-avatar-preview]',
+  };
+
+  document.querySelectorAll('[data-file-name]').forEach((labelEl) => {
+    const inputId = labelEl.dataset.fileName;
+    const input = document.getElementById(inputId);
+    if (!input) return;
+
+    const defaultHint = labelEl.textContent;
+    const previewEl = previewByInput[inputId]
+      ? document.querySelector(previewByInput[inputId])
+      : null;
+
+    const syncLabel = () => {
+      const file = input.files?.[0];
+      if (file) {
+        const sizeKb = file.size < 1024 * 1024
+          ? `${Math.max(1, Math.round(file.size / 1024))} KB`
+          : `${(file.size / (1024 * 1024)).toFixed(1)} MB`;
+        labelEl.textContent = `${file.name} (${sizeKb})`;
+        if (previewEl && file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            previewEl.src = String(reader.result);
+          };
+          reader.readAsDataURL(file);
+        }
+      } else {
+        labelEl.textContent = defaultHint;
+        if (previewEl && inputId === 'photo-file') {
+          previewEl.src = '../assets/images/photo-placeholder.svg';
+        }
+      }
+    };
+
+    input.addEventListener('change', syncLabel);
+    input.closest('form')?.addEventListener('reset', () => {
+      window.setTimeout(syncLabel, 0);
+    });
+  });
+}
+
+function openAccountConfirmDialog({ title, message, confirmLabel = 'Delete' }) {
+  return new Promise((resolve) => {
+    const backdrop = document.querySelector('[data-account-confirm-backdrop]');
+    const titleEl = document.querySelector('[data-account-confirm-title]');
+    const msgEl = document.querySelector('[data-account-confirm-message]');
+    const okBtn = document.querySelector('[data-account-confirm-ok]');
+    const cancelBtn = document.querySelector('[data-account-confirm-cancel]');
+
+    if (!backdrop || !okBtn || !cancelBtn) {
+      resolve(window.confirm(message));
+      return;
+    }
+
+    if (titleEl) titleEl.textContent = title || 'Confirm Delete';
+    if (msgEl) msgEl.textContent = message || '';
+    okBtn.textContent = confirmLabel;
+
+    backdrop.classList.add('is-open');
+    backdrop.setAttribute('aria-hidden', 'false');
+    cancelBtn.focus();
+
+    const cleanup = (result) => {
+      backdrop.classList.remove('is-open');
+      backdrop.setAttribute('aria-hidden', 'true');
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      backdrop.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onKey);
+      resolve(result);
+    };
+
+    const onOk = () => cleanup(true);
+    const onCancel = () => cleanup(false);
+    const onBackdrop = (event) => {
+      if (event.target === backdrop) cleanup(false);
+    };
+    const onKey = (event) => {
+      if (event.key === 'Escape') cleanup(false);
+    };
+
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+    backdrop.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onKey);
   });
 }
 

@@ -50,6 +50,22 @@ function createGitHubFetchMock() {
     sha: 'sha-members-v1',
     content: Buffer.from(initialMembers, 'utf-8').toString('base64'),
   });
+  const initialRelationships = fs.readFileSync(
+    path.resolve(import.meta.dirname, '../../database/relationships.json'),
+    'utf-8'
+  );
+  files.set('database/relationships.json', {
+    sha: 'sha-relationships-v1',
+    content: Buffer.from(initialRelationships, 'utf-8').toString('base64'),
+  });
+  const initialGallery = fs.readFileSync(
+    path.resolve(import.meta.dirname, '../../database/gallery.json'),
+    'utf-8'
+  );
+  files.set('database/gallery.json', {
+    sha: 'sha-gallery-v1',
+    content: Buffer.from(initialGallery, 'utf-8').toString('base64'),
+  });
 
   let revCounter = 2;
 
@@ -225,7 +241,16 @@ test('End-to-end Auth, RBAC, Approval, Rate Limit, Password Reset & GitHub SHA C
     });
     assert.equal(pendingLogin.status, 403, 'Pending member must be blocked before admin approval');
 
-    // 6. Admin lists users, links Maya to mem-010, and approves her
+    // 6. Admin lists users, links Maya to a member profile, and approves her
+    const initialMembersRes = await callWorker(env, 'GET', '/api/family/data/members.json', {
+      cookie: adminCookie,
+    });
+    assert.equal(initialMembersRes.status, 200);
+    const initialMembers = initialMembersRes.json.data.members;
+    assert.ok(initialMembers.length >= 2, 'Expected at least 2 members in members.json');
+    const mayaMemberId = initialMembers[initialMembers.length - 1].id;
+    const unrelatedMemberId = initialMembers[0].id;
+
     const usersList = await callWorker(env, 'GET', '/api/admin/users', { cookie: adminCookie });
     assert.equal(usersList.status, 200);
     const mayaUser = usersList.json.users.find((u) => u.username === 'maya');
@@ -239,7 +264,7 @@ test('End-to-end Auth, RBAC, Approval, Rate Limit, Password Reset & GitHub SHA C
         username: 'maya',
         email: 'maya@example.com',
         role: 'member',
-        linkedMemberId: 'mem-010',
+        linkedMemberId: mayaMemberId,
       },
     });
     assert.equal(linkRes.status, 200);
@@ -275,7 +300,7 @@ test('End-to-end Auth, RBAC, Approval, Rate Limit, Password Reset & GitHub SHA C
       cookie: mayaCookie,
     });
     assert.equal(readData.status, 200);
-    assert.equal(readData.json.data.members.length, 12);
+    assert.equal(readData.json.data.members.length, initialMembers.length);
 
     const selfUpdate = await callWorker(env, 'PATCH', '/api/member/profile', {
       cookie: mayaCookie,
@@ -288,12 +313,106 @@ test('End-to-end Auth, RBAC, Approval, Rate Limit, Password Reset & GitHub SHA C
       body: { title: 'Reunion 2026', imageDataUrl: 'data:image/jpeg;base64,/9j/4AAQ' },
     });
     assert.equal(photoSub.status, 201);
+    const uploadedPhotoId = photoSub.json.id;
+
+    const myPhotos = await callWorker(env, 'GET', '/api/member/photos', { cookie: mayaCookie });
+    assert.equal(myPhotos.status, 200);
+    assert.ok(myPhotos.json.photos.some((p) => p.id === uploadedPhotoId));
+    assert.ok(!myPhotos.json.photos.some((p) => p.id === 'photo-001'));
+
+    const editOwnPhoto = await callWorker(env, 'PATCH', `/api/member/photos/${uploadedPhotoId}`, {
+      cookie: mayaCookie,
+      body: { title: 'Reunion 2026 Updated' },
+    });
+    assert.equal(editOwnPhoto.status, 200);
+    assert.equal(editOwnPhoto.json.photo.title, 'Reunion 2026 Updated');
+
+    const editOtherPhotoDenied = await callWorker(env, 'PATCH', '/api/member/photos/photo-001', {
+      cookie: mayaCookie,
+      body: { title: 'Hacked' },
+    });
+    assert.equal(editOtherPhotoDenied.status, 403);
+
+    const deleteOtherPhotoDenied = await callWorker(env, 'DELETE', '/api/member/photos/photo-001', {
+      cookie: mayaCookie,
+    });
+    assert.equal(deleteOtherPhotoDenied.status, 403);
+
+    const deleteOwnPhoto = await callWorker(env, 'DELETE', `/api/member/photos/${uploadedPhotoId}`, {
+      cookie: mayaCookie,
+    });
+    assert.equal(deleteOwnPhoto.status, 200);
+
+    // Admin can list and delete ANY family photo (including photos uploaded by others)
+    const adminPhotos = await callWorker(env, 'GET', '/api/member/photos', { cookie: adminCookie });
+    assert.equal(adminPhotos.status, 200);
+    assert.ok(adminPhotos.json.photos.some((p) => p.id === 'photo-001'));
+
+    const adminDeleteAnyPhoto = await callWorker(env, 'DELETE', '/api/member/photos/photo-001', {
+      cookie: adminCookie,
+    });
+    assert.equal(adminDeleteAnyPhoto.status, 200);
 
     const corrSub = await callWorker(env, 'POST', '/api/member/correction-requests', {
       cookie: mayaCookie,
-      body: { memberId: 'mem-010', correctionType: 'details', details: 'Check middle name.' },
+      body: { memberId: mayaMemberId, correctionType: 'details', details: 'Check middle name.' },
     });
     assert.equal(corrSub.status, 201);
+
+    // 8b. Approved Family Member CAN add & edit own family members, and is BLOCKED (403) from editing others
+    const addChild = await callWorker(env, 'POST', '/api/member/members', {
+      cookie: mayaCookie,
+      body: {
+        firstName: 'Lucas',
+        lastName: 'Alvarez',
+        gender: 'Male',
+        status: 'Living',
+        relationshipToSelf: 'child',
+      },
+    });
+    assert.equal(addChild.status, 201);
+    const addedChildId = addChild.json.member.id;
+    assert.ok(addedChildId);
+
+    const ownFamilyList = await callWorker(env, 'GET', '/api/member/members', {
+      cookie: mayaCookie,
+    });
+    assert.equal(ownFamilyList.status, 200);
+    assert.ok(
+      ownFamilyList.json.members.some((m) => m.id === mayaMemberId),
+      'Own linked profile must be in editable list'
+    );
+    assert.ok(
+      ownFamilyList.json.members.some((m) => m.id === addedChildId),
+      'Added child must be in editable list'
+    );
+    assert.ok(
+      !ownFamilyList.json.members.some((m) => m.id === unrelatedMemberId),
+      'Unrelated member must NOT be in editable list'
+    );
+
+    const editOwnChild = await callWorker(env, 'PATCH', `/api/member/members/${addedChildId}`, {
+      cookie: mayaCookie,
+      body: { nickname: 'Luke' },
+    });
+    assert.equal(editOwnChild.status, 200);
+    assert.equal(editOwnChild.json.member.nickname, 'Luke');
+
+    const editOtherDenied = await callWorker(env, 'PATCH', `/api/member/members/${unrelatedMemberId}`, {
+      cookie: mayaCookie,
+      body: { nickname: 'Unauthorized' },
+    });
+    assert.equal(editOtherDenied.status, 403, 'Member must receive 403 when editing unrelated member');
+
+    const deleteOtherDenied = await callWorker(env, 'DELETE', `/api/member/members/${unrelatedMemberId}`, {
+      cookie: mayaCookie,
+    });
+    assert.equal(deleteOtherDenied.status, 403, 'Member must receive 403 when deleting unrelated member');
+
+    const deleteOwnChild = await callWorker(env, 'DELETE', `/api/member/members/${addedChildId}`, {
+      cookie: mayaCookie,
+    });
+    assert.equal(deleteOwnChild.status, 200);
 
     // 9. Admin GitHub database write + SHA conflict protection (409)
     const conflictWrite = await callWorker(env, 'PUT', '/api/family/database', {

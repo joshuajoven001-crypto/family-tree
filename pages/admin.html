@@ -61,6 +61,11 @@
           <li><a class="nav-link" href="./tree.html">Family Tree</a></li>
           <li><a class="nav-link" href="./members.html">Family Members</a></li>
           <li><a class="nav-link" href="./gallery.html">Gallery</a></li>
+          <li class="nav-item--mobile-only" data-mobile-settings-item hidden>
+            <button type="button" class="nav-link nav-link--settings" data-mobile-settings-btn>
+              Settings
+            </button>
+          </li>
           <li>
             <a class="nav-link nav-link--admin is-active" href="./admin.html" aria-current="page">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -76,7 +81,7 @@
   </header>
 
   <main id="main-content">
-    <section class="page-banner">
+    <section class="page-banner admin-banner">
       <div class="container admin-header-bar">
         <div>
           <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -91,24 +96,22 @@
         <div class="session-bar">
           <span class="session-pill session-pill--gold" data-admin-user-pill>System Administrator</span>
           <span class="session-pill" data-session-timer hidden>Session: —</span>
-          <a class="btn btn--secondary" href="./login.html" data-signin-link hidden>Sign In</a>
-          <button type="button" class="btn btn--primary" data-logout-btn hidden>Logout</button>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section admin-section">
       <div class="container">
         <div class="auth-banner auth-banner--info" data-admin-session-notice hidden></div>
 
         <!-- Summary Stats -->
         <div class="admin-stats">
           <div class="admin-stat-card">
-            <p class="admin-stat-label">Total Members</p>
+            <p class="admin-stat-label">Members</p>
             <p class="admin-stat-value" data-admin-stat="members">0</p>
           </div>
           <div class="admin-stat-card">
-            <p class="admin-stat-label">Marriages &amp; Partnerships</p>
+            <p class="admin-stat-label">Relationships</p>
             <p class="admin-stat-value" data-admin-stat="relationships">0</p>
           </div>
           <div class="admin-stat-card">
@@ -117,191 +120,55 @@
           </div>
         </div>
 
-        <!-- Tabs -->
-        <div class="admin-tabs" role="tablist" aria-label="Admin sections">
-          <button type="button" class="admin-tab is-active" role="tab" aria-selected="true" data-tab="members">
-            Family Members
-          </button>
-          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="relationships">
-            Relationships
-          </button>
-          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="settings">
-            Site Settings
-          </button>
-          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="users">
-            User Management
-          </button>
-          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="backup">
-            Backup &amp; Restore
-          </button>
+        <!-- Tabs (Grouped: Family Archive vs. System Administration) -->
+        <div class="admin-tabs" data-admin-tabs data-mobile-section="archive" role="tablist" aria-label="Admin sections">
+          <div class="admin-tab-group admin-tab-group--archive" aria-label="Family Archive">
+            <span class="admin-tab-group-label" aria-hidden="true">Family Archive</span>
+            <div class="admin-tab-group-items">
+              <button type="button" class="admin-tab is-active" role="tab" aria-selected="true" data-tab="members">
+                Family Members
+              </button>
+              <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="relationships">
+                Relationships
+              </button>
+              <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="photos">
+                Photos
+              </button>
+            </div>
+          </div>
+
+          <div class="admin-tab-group admin-tab-group--admin" aria-label="System Administration">
+            <span class="admin-tab-group-label" aria-hidden="true">Settings</span>
+            <div class="admin-tab-group-items">
+              <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="settings">
+                Site Settings
+              </button>
+              <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="users">
+                User Management
+              </button>
+              <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="backup">
+                Backup &amp; Restore
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- PANEL 1: Family Members -->
         <div class="admin-panel" data-panel="members">
-          <div class="admin-card">
-            <div class="admin-card-header">
-              <h2 class="admin-card-title" data-member-form-title>Add New Family Member</h2>
-              <button type="button" class="btn btn--secondary" data-open-add-member>+ New Member</button>
-            </div>
-
-            <form data-member-form novalidate>
-              <div class="admin-form-grid">
-                <div class="form-field">
-                  <label class="form-label" for="m-firstName">First Name <span class="req">*</span></label>
-                  <input class="form-input" id="m-firstName" name="firstName" type="text" required>
-                  <span class="form-error"></span>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="m-middleName">Middle Name</label>
-                  <input class="form-input" id="m-middleName" name="middleName" type="text">
-                  <span class="form-error"></span>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="m-lastName">Last Name <span class="req">*</span></label>
-                  <input class="form-input" id="m-lastName" name="lastName" type="text" required>
-                  <span class="form-error"></span>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="m-nickname">Nickname</label>
-                  <input class="form-input" id="m-nickname" name="nickname" type="text">
-                  <span class="form-error"></span>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="m-birthDate">Birth Date <span class="req">*</span></label>
-                  <input class="form-input" id="m-birthDate" name="birthDate" type="date" required>
-                  <span class="form-error"></span>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="m-gender">Gender</label>
-                  <select class="form-select" id="m-gender" name="gender">
-                    <option value="Female">Female</option>
-                    <option value="Male">Male</option>
-                    <option value="Other">Other</option>
-                  </select>
-                  <span class="form-error"></span>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="m-status">Status</label>
-                  <select class="form-select" id="m-status" name="status">
-                    <option value="Living">Living</option>
-                    <option value="Deceased">Deceased</option>
-                  </select>
-                  <span class="form-error"></span>
-                </div>
-
-                <div class="form-field" data-death-date-field hidden>
-                  <label class="form-label" for="m-deathDate">Date of Passing</label>
-                  <input class="form-input" id="m-deathDate" name="deathDate" type="date">
-                  <span class="form-error"></span>
-                </div>
-
-                <!-- Profile Picture Upload -->
-                <div class="form-field form-field--full">
-                  <span class="form-label">Profile Picture</span>
-                  <div class="avatar-upload-row">
-                    <img
-                      class="avatar-preview"
-                      data-avatar-preview
-                      src="../assets/images/avatar-placeholder.svg"
-                      alt="Profile picture preview"
-                    >
-                    <div class="avatar-upload-controls">
-                      <label class="btn btn--secondary" for="m-avatar" style="align-self: flex-start;">
-                        Upload Profile Picture
-                      </label>
-                      <input
-                        id="m-avatar"
-                        class="file-input-hidden"
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/svg+xml"
-                        data-avatar-input
-                      >
-                      <span class="form-hint" data-avatar-filename>JPG, PNG, WebP, or SVG (max 2 MB)</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Assign Parents (Searchable Dropdowns) -->
-                <div class="form-field">
-                  <label class="form-label" for="ss-father">Assign Father</label>
-                  <div class="searchable-select" data-select="father">
-                    <div class="searchable-input-wrap">
-                      <input id="ss-father" type="text" class="searchable-input" data-ss-input autocomplete="off">
-                      <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear father" hidden>×</button>
-                    </div>
-                    <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
-                  </div>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="ss-mother">Assign Mother</label>
-                  <div class="searchable-select" data-select="mother">
-                    <div class="searchable-input-wrap">
-                      <input id="ss-mother" type="text" class="searchable-input" data-ss-input autocomplete="off">
-                      <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear mother" hidden>×</button>
-                    </div>
-                    <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
-                  </div>
-                </div>
-
-                <!-- Assign Spouse / Partner (Searchable Dropdown) -->
-                <div class="form-field">
-                  <label class="form-label" for="ss-quick-spouse">Assign Spouse / Partner</label>
-                  <div class="searchable-select" data-select="quick-spouse">
-                    <div class="searchable-input-wrap">
-                      <input id="ss-quick-spouse" type="text" class="searchable-input" data-ss-input autocomplete="off">
-                      <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear spouse" hidden>×</button>
-                    </div>
-                    <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
-                  </div>
-                  <span class="form-hint">For detailed dates/notes, use the Relationships tab.</span>
-                </div>
-
-                <!-- Assign Children (Searchable Dropdown + Chips) -->
-                <div class="form-field">
-                  <label class="form-label" for="ss-add-child">Assign Children</label>
-                  <div class="searchable-select" data-select="add-child">
-                    <div class="searchable-input-wrap">
-                      <input id="ss-add-child" type="text" class="searchable-input" data-ss-input autocomplete="off">
-                      <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear child search" hidden>×</button>
-                    </div>
-                    <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
-                  </div>
-                  <div class="chip-list" data-assigned-children></div>
-                </div>
-
-                <!-- Biography -->
-                <div class="form-field form-field--full">
-                  <label class="form-label" for="m-biography">Biography</label>
-                  <textarea class="form-textarea" id="m-biography" name="biography" placeholder="Write a brief life story, milestones, or cherished memories..."></textarea>
-                  <span class="form-error"></span>
-                </div>
-              </div>
-
-              <div class="form-actions">
-                <button type="button" class="btn btn--secondary" data-member-form-cancel>Clear Form</button>
-                <button type="submit" class="btn btn--primary" data-member-submit-label>Save Member</button>
-              </div>
-            </form>
-          </div>
-
           <!-- Members List Table -->
           <div class="admin-card">
             <div class="admin-card-header">
               <h2 class="admin-card-title">Family Members Directory</h2>
-              <input
-                type="search"
-                class="admin-search-input"
-                data-admin-member-search
-                placeholder="Filter members by name..."
-                aria-label="Filter members table"
-              >
+              <div class="admin-card-header-actions">
+                <input
+                  type="search"
+                  class="admin-search-input"
+                  data-admin-member-search
+                  placeholder="Filter members by name..."
+                  aria-label="Filter members table"
+                >
+                <button type="button" class="btn btn--primary" data-open-add-member>+ Add New Member</button>
+              </div>
             </div>
 
             <div class="table-scroll">
@@ -325,83 +192,8 @@
         <div class="admin-panel" data-panel="relationships" hidden>
           <div class="admin-card">
             <div class="admin-card-header">
-              <h2 class="admin-card-title" data-rel-form-title>Add Marriage or Partnership</h2>
-            </div>
-
-            <form data-rel-form novalidate>
-              <div class="admin-form-grid">
-                <div class="form-field">
-                  <label class="form-label" for="ss-rel-p1">Partner 1 <span class="req">*</span></label>
-                  <div class="searchable-select" data-select="rel-partner1">
-                    <div class="searchable-input-wrap">
-                      <input id="ss-rel-p1" type="text" class="searchable-input" data-ss-input autocomplete="off">
-                      <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear Partner 1" hidden>×</button>
-                    </div>
-                    <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
-                  </div>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="ss-rel-p2">Partner 2 <span class="req">*</span></label>
-                  <div class="searchable-select" data-select="rel-partner2">
-                    <div class="searchable-input-wrap">
-                      <input id="ss-rel-p2" type="text" class="searchable-input" data-ss-input autocomplete="off">
-                      <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear Partner 2" hidden>×</button>
-                    </div>
-                    <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
-                  </div>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="r-type">Relationship Type</label>
-                  <select class="form-select" id="r-type" name="type">
-                    <option value="marriage">Marriage</option>
-                    <option value="partnership">Partnership</option>
-                  </select>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="r-status">Status</label>
-                  <select class="form-select" id="r-status" name="status">
-                    <option value="active">Active</option>
-                    <option value="widowed">Widowed</option>
-                    <option value="divorced">Divorced</option>
-                    <option value="separated">Separated</option>
-                  </select>
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="r-startDate">Start Date</label>
-                  <input class="form-input" id="r-startDate" name="startDate" type="date">
-                </div>
-
-                <div class="form-field">
-                  <label class="form-label" for="r-endDate">End Date (Optional)</label>
-                  <input class="form-input" id="r-endDate" name="endDate" type="date">
-                  <span class="form-error"></span>
-                </div>
-
-                <div class="form-field form-field--full">
-                  <label class="form-label" for="r-location">Location</label>
-                  <input class="form-input" id="r-location" name="location" type="text" placeholder="e.g. Santa Barbara, California">
-                </div>
-
-                <div class="form-field form-field--full">
-                  <label class="form-label" for="r-notes">Notes</label>
-                  <textarea class="form-textarea" id="r-notes" name="notes" placeholder="Optional milestone notes..."></textarea>
-                </div>
-              </div>
-
-              <div class="form-actions">
-                <button type="button" class="btn btn--secondary" data-rel-cancel>Clear Form</button>
-                <button type="submit" class="btn btn--primary" data-rel-submit-label>Save Relationship</button>
-              </div>
-            </form>
-          </div>
-
-          <div class="admin-card">
-            <div class="admin-card-header">
               <h2 class="admin-card-title">Recorded Marriages &amp; Partnerships</h2>
+              <button type="button" class="btn btn--primary" data-open-add-rel>+ Add Relationship</button>
             </div>
             <div class="table-scroll">
               <table class="admin-table">
@@ -416,6 +208,68 @@
                 </thead>
                 <tbody data-rel-tbody></tbody>
               </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2b: Family Photo Gallery (Admin can manage categories & delete any member's photos) -->
+        <div class="admin-panel" data-panel="photos" hidden>
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">Photo Categories &amp; Memories</h2>
+                <p class="form-hint">Add custom categories or memory collections (e.g., Holidays, Graduations, Birthdays) for family photo uploads.</p>
+              </div>
+            </div>
+
+            <form class="admin-category-form" data-admin-category-form novalidate>
+              <div class="admin-category-input-wrap">
+                <input
+                  type="text"
+                  class="form-input"
+                  name="categoryName"
+                  autocapitalize="words"
+                  data-capitalize-words
+                  placeholder="e.g. Holidays, Graduations, Birthdays..."
+                  maxlength="50"
+                  required
+                >
+                <button
+                  type="button"
+                  class="admin-category-clear"
+                  data-admin-category-cancel
+                  aria-label="Cancel editing category"
+                  title="Cancel edit"
+                  hidden
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                  </svg>
+                </button>
+              </div>
+              <button type="submit" class="btn btn--primary" data-admin-category-submit>+ Add Category</button>
+            </form>
+
+            <div class="chip-list" data-admin-categories-list style="margin-top: var(--space-4);"></div>
+          </div>
+
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">All Family Photos</h2>
+              <div class="admin-card-header-actions">
+                <input
+                  type="search"
+                  class="admin-search-input"
+                  data-admin-photo-search
+                  placeholder="Filter photos by title, category, or location..."
+                  aria-label="Filter photos"
+                >
+                <a class="btn btn--secondary" href="./gallery.html">View Gallery</a>
+              </div>
+            </div>
+
+            <div class="admin-photos-grid" data-admin-photos-grid>
+              <p class="form-hint">Loading gallery photos…</p>
             </div>
           </div>
         </div>
@@ -437,7 +291,7 @@
 
                 <div class="form-field">
                   <label class="form-label" for="s-familyName">Family Surname / Name <span class="req">*</span></label>
-                  <input class="form-input" id="s-familyName" name="familyName" type="text" required>
+                  <input class="form-input" id="s-familyName" name="familyName" type="text" autocapitalize="words" data-capitalize-words required>
                   <span class="form-error"></span>
                 </div>
 
@@ -484,7 +338,7 @@
               <div class="admin-form-grid">
                 <div class="form-field">
                   <label class="form-label" for="u-fullName">Full Name <span class="req">*</span></label>
-                  <input class="form-input" id="u-fullName" name="fullName" type="text" required>
+                  <input class="form-input" id="u-fullName" name="fullName" type="text" autocapitalize="words" data-capitalize-words required>
                   <span class="form-error"></span>
                 </div>
 
@@ -660,6 +514,292 @@
       </div>
     </section>
   </main>
+
+  <!-- Full-Screen Modal: Add / Edit Family Member -->
+  <div
+    class="fullscreen-modal"
+    data-member-modal
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="member-modal-title"
+    hidden
+  >
+    <div class="fullscreen-modal-header">
+      <div class="fullscreen-modal-header-inner">
+        <div>
+          <p class="fullscreen-modal-eyebrow">Family Archive</p>
+          <h2 class="fullscreen-modal-title" id="member-modal-title" data-member-form-title>Add New Family Member</h2>
+        </div>
+        <button
+          type="button"
+          class="fullscreen-modal-close"
+          data-close-member-modal
+          aria-label="Close Add Family Member modal"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <form class="fullscreen-modal-form" data-member-form novalidate>
+      <div class="fullscreen-modal-body">
+        <div class="fullscreen-modal-inner">
+          <div class="admin-form-grid">
+            <div class="form-field">
+              <label class="form-label" for="m-firstName">First Name <span class="req">*</span></label>
+              <input class="form-input" id="m-firstName" name="firstName" type="text" autocapitalize="words" data-capitalize-words required>
+              <span class="form-error"></span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="m-middleName">Middle Name</label>
+              <input class="form-input" id="m-middleName" name="middleName" type="text" autocapitalize="words" data-capitalize-words>
+              <span class="form-error"></span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="m-lastName">Last Name <span class="req">*</span></label>
+              <input class="form-input" id="m-lastName" name="lastName" type="text" autocapitalize="words" data-capitalize-words required>
+              <span class="form-error"></span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="m-nickname">Nickname</label>
+              <input class="form-input" id="m-nickname" name="nickname" type="text" autocapitalize="words" data-capitalize-words>
+              <span class="form-error"></span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="m-birthDate">Birth Date</label>
+              <input class="form-input" id="m-birthDate" name="birthDate" type="date">
+              <span class="form-error"></span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="m-gender">Gender</label>
+              <select class="form-select" id="m-gender" name="gender">
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Other">Other</option>
+              </select>
+              <span class="form-error"></span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="m-status">Status</label>
+              <select class="form-select" id="m-status" name="status">
+                <option value="Living">Living</option>
+                <option value="Deceased">Deceased</option>
+              </select>
+              <span class="form-error"></span>
+            </div>
+
+            <div class="form-field" data-death-date-field hidden>
+              <label class="form-label" for="m-deathDate">Date of Passing</label>
+              <input class="form-input" id="m-deathDate" name="deathDate" type="date">
+              <span class="form-error"></span>
+            </div>
+
+            <!-- Profile Picture Upload -->
+            <div class="form-field form-field--full">
+              <span class="form-label">Profile Picture</span>
+              <div class="avatar-upload-row">
+                <img
+                  class="avatar-preview"
+                  data-avatar-preview
+                  src="../assets/images/avatar-placeholder.svg"
+                  alt="Profile picture preview"
+                >
+                <div class="avatar-upload-controls">
+                  <label class="btn btn--secondary" for="m-avatar" style="align-self: flex-start;">
+                    Upload Profile Picture
+                  </label>
+                  <input
+                    id="m-avatar"
+                    class="file-input-hidden"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                    data-avatar-input
+                  >
+                  <span class="form-hint" data-avatar-filename>JPG, PNG, WebP, or SVG (max 2 MB)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Assign Parents (Searchable Dropdowns) -->
+            <div class="form-field">
+              <label class="form-label" for="ss-father">Assign Father</label>
+              <div class="searchable-select" data-select="father">
+                <div class="searchable-input-wrap">
+                  <input id="ss-father" type="text" class="searchable-input" data-ss-input autocomplete="off">
+                  <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear father" hidden>×</button>
+                </div>
+                <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="ss-mother">Assign Mother</label>
+              <div class="searchable-select" data-select="mother">
+                <div class="searchable-input-wrap">
+                  <input id="ss-mother" type="text" class="searchable-input" data-ss-input autocomplete="off">
+                  <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear mother" hidden>×</button>
+                </div>
+                <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
+              </div>
+            </div>
+
+            <!-- Assign Spouse / Partner (Searchable Dropdown) -->
+            <div class="form-field">
+              <label class="form-label" for="ss-quick-spouse">Assign Spouse / Partner</label>
+              <div class="searchable-select" data-select="quick-spouse">
+                <div class="searchable-input-wrap">
+                  <input id="ss-quick-spouse" type="text" class="searchable-input" data-ss-input autocomplete="off">
+                  <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear spouse" hidden>×</button>
+                </div>
+                <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
+              </div>
+              <span class="form-hint">For detailed dates/notes, use the Relationships tab.</span>
+            </div>
+
+            <!-- Assign Children (Searchable Dropdown + Chips) -->
+            <div class="form-field">
+              <label class="form-label" for="ss-add-child">Assign Children</label>
+              <div class="searchable-select" data-select="add-child">
+                <div class="searchable-input-wrap">
+                  <input id="ss-add-child" type="text" class="searchable-input" data-ss-input autocomplete="off">
+                  <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear child search" hidden>×</button>
+                </div>
+                <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
+              </div>
+              <div class="chip-list" data-assigned-children></div>
+            </div>
+
+            <!-- Biography -->
+            <div class="form-field form-field--full">
+              <label class="form-label" for="m-biography">Biography</label>
+              <textarea class="form-textarea" id="m-biography" name="biography" autocapitalize="sentences" data-capitalize-sentences placeholder="Write a brief life story, milestones, or cherished memories..."></textarea>
+              <span class="form-error"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fullscreen-modal-footer">
+        <div class="fullscreen-modal-footer-inner">
+          <button type="button" class="btn btn--secondary" data-member-form-cancel>Cancel</button>
+          <button type="submit" class="btn btn--primary" data-member-submit-label>Save Member</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Full-Screen Modal: Add / Edit Marriage or Partnership -->
+  <div
+    class="fullscreen-modal"
+    data-rel-modal
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rel-modal-title"
+    hidden
+  >
+    <div class="fullscreen-modal-header">
+      <div class="fullscreen-modal-header-inner">
+        <div>
+          <p class="fullscreen-modal-eyebrow">Family Archive</p>
+          <h2 class="fullscreen-modal-title" id="rel-modal-title" data-rel-form-title>Add Marriage or Partnership</h2>
+        </div>
+        <button
+          type="button"
+          class="fullscreen-modal-close"
+          data-close-rel-modal
+          aria-label="Close Relationship modal"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <form class="fullscreen-modal-form" data-rel-form novalidate>
+      <div class="fullscreen-modal-body">
+        <div class="fullscreen-modal-inner">
+          <div class="admin-form-grid">
+            <div class="form-field">
+              <label class="form-label" for="ss-rel-p1">Partner 1 <span class="req">*</span></label>
+              <div class="searchable-select" data-select="rel-partner1">
+                <div class="searchable-input-wrap">
+                  <input id="ss-rel-p1" type="text" class="searchable-input" data-ss-input autocomplete="off">
+                  <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear Partner 1" hidden>×</button>
+                </div>
+                <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="ss-rel-p2">Partner 2 <span class="req">*</span></label>
+              <div class="searchable-select" data-select="rel-partner2">
+                <div class="searchable-input-wrap">
+                  <input id="ss-rel-p2" type="text" class="searchable-input" data-ss-input autocomplete="off">
+                  <button type="button" class="searchable-clear" data-ss-clear aria-label="Clear Partner 2" hidden>×</button>
+                </div>
+                <div class="searchable-dropdown" data-ss-dropdown role="listbox" hidden></div>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="r-type">Relationship Type</label>
+              <select class="form-select" id="r-type" name="type">
+                <option value="marriage">Marriage</option>
+                <option value="partnership">Partnership</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="r-status">Status</label>
+              <select class="form-select" id="r-status" name="status">
+                <option value="active">Active</option>
+                <option value="widowed">Widowed</option>
+                <option value="divorced">Divorced</option>
+                <option value="separated">Separated</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="r-startDate">Start Date</label>
+              <input class="form-input" id="r-startDate" name="startDate" type="date">
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="r-endDate">End Date (Optional)</label>
+              <input class="form-input" id="r-endDate" name="endDate" type="date">
+              <span class="form-error"></span>
+            </div>
+
+            <div class="form-field form-field--full">
+              <label class="form-label" for="r-location">Location</label>
+              <input class="form-input" id="r-location" name="location" type="text" autocapitalize="words" data-capitalize-words placeholder="e.g. Santa Barbara, California">
+            </div>
+
+            <div class="form-field form-field--full">
+              <label class="form-label" for="r-notes">Notes</label>
+              <textarea class="form-textarea" id="r-notes" name="notes" autocapitalize="sentences" data-capitalize-sentences placeholder="Optional milestone notes..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fullscreen-modal-footer">
+        <div class="fullscreen-modal-footer-inner">
+          <button type="button" class="btn btn--secondary" data-rel-cancel>Cancel</button>
+          <button type="submit" class="btn btn--primary" data-rel-submit-label>Save Relationship</button>
+        </div>
+      </div>
+    </form>
+  </div>
 
   <!-- Accessible Confirmation Modal -->
   <div class="confirm-backdrop" data-confirm-backdrop role="alertdialog" aria-modal="true" aria-hidden="true">
